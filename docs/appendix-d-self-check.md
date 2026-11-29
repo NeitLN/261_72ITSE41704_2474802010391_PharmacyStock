@@ -9,6 +9,8 @@ scores in §1 are the team's 31/10 judgement and are not re-scored here.
 
 ## 1. Final Report criteria (2.0 each)
 
+*Table — Final Report criteria: evidence, gaps and the team's score.*
+
 | Criterion | CLO | Evidence on `main` | Gap seen | Team score /2.0 | Agreed actions (owner, date) |
 |---|---|---|---|---|---|
 | Requirements Analysis & Specifications | CLO1 | 48 FR and 13 NFR, measurable (`functional-requirements.md`); 11 business rules with worked examples (`business-rules.md`, #132); DEC-01…10 reviewed by a pharmacist; use-case specs for all 13 Must use cases and UC13, UC14, UC15 (#234); scenario tables per use case; traceability matrix FR → UC → code → test → run (#167, #207: on 27/10, 31 of 48 FRs Built and 9 Must waiting only for a manual run) | Specs must match what was built — recheck each "Status" row at v0.2 | 1.75 | Recheck the *Status* column of the traceability matrix against the code on `v1.0` (Duy Anh, W09-B3) |
@@ -20,6 +22,8 @@ scores in §1 are the team's 31/10 judgement and are not re-scored here.
 **Total** (team's estimate): **8.0 / 10**
 
 ## 2. Technical minimums (Guidelines §4.1)
+
+*Table — Technical minimums and the evidence for each.*
 
 | # | Requirement | Met? | Evidence |
 |---|---|---|---|
@@ -42,6 +46,8 @@ scores in §1 are the team's 31/10 judgement and are not re-scored here.
 
 Read on `main` at `368ae91`, with the suites run the same day.
 
+*Table — Evidence counters at `v0.2` and on the submitted build.*
+
 | Counter | At `v0.2` (31/10) | On the submitted build |
 |---|---|---|
 | Backend unit tests | 125 | 126, all passing |
@@ -60,6 +66,8 @@ Appendix B, the Proposal-feedback table, numbered figures, the screenshots on
 owns by 27/11, not evidence problems.
 
 ## 5. Sign-off
+
+*Table — Sign-off of the self-check by each member.*
 
 | Member | Agrees with the scores |
 |---|---|

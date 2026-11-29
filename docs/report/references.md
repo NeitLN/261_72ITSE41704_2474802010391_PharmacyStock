@@ -14,6 +14,8 @@ against an import in the source with `git grep`.
 
 ### Backend — `src/backend/package.json`, `dependencies`
 
+*Table — Backend runtime libraries.*
+
 | Package | Version (lockfile) | Licence | Used for |
 |---|---|---|---|
 | `@nestjs/common` | 12.0.4 | MIT | Controllers, modules, pipes and the decorators every module is built from |
@@ -32,6 +34,8 @@ against an import in the source with `git grep`.
 
 ### Frontend — `src/frontend/package.json`, `dependencies`
 
+*Table — Frontend runtime libraries.*
+
 | Package | Version (lockfile) | Licence | Used for |
 |---|---|---|---|
 | `@ant-design/icons` | 6.3.4 | MIT | Icons in the layout and on page buttons |
@@ -45,6 +49,8 @@ against an import in the source with `git grep`.
 ## 2 Development tools
 
 ### Backend — `devDependencies`
+
+*Table — Backend development tools.*
 
 | Package | Version (lockfile) | Licence | Used for |
 |---|---|---|---|
@@ -65,6 +71,8 @@ against an import in the source with `git grep`.
 
 ### Frontend — `devDependencies`
 
+*Table — Frontend development tools.*
+
 | Package | Version (lockfile) | Licence | Used for |
 |---|---|---|---|
 | `@types/node` | 24.13.6 | MIT | Types used by `vite.config.ts` |
@@ -80,6 +88,8 @@ against an import in the source with `git grep`.
 
 Counted over every package in the two lockfiles whose files are installed on
 this machine (Windows, x64), reading the licence from the installed manifest:
+
+*Table — Licences of every installed package in the two lockfiles.*
 
 | Licence | Backend | Frontend | Both trees |
 |---|---|---|---|
@@ -105,6 +115,8 @@ BSD-3-Clause (1: `bcryptjs`) and OFL-1.1 (1: the Vietnamese font). The
 licences outside the MIT / Apache-2.0 / BSD / ISC / OFL group all come in
 through the build tools, and all are permissive:
 
+*Table — Packages under licences outside the MIT / Apache-2.0 / BSD / ISC / OFL group.*
+
 | Package | Licence | Where it comes from |
 |---|---|---|
 | `lightningcss`, `lightningcss-win32-x64-msvc` | MPL-2.0 | Vite's CSS pipeline |
@@ -124,6 +136,8 @@ The schema is built only by migrations (`synchronize: false` in
 is registered by hand in `src/backend/src/migrations/index.ts`, because that
 file is shared by the compiled application and the TypeScript sources the e2e
 tests use.
+
+*Table — Database migrations and what each one holds.*
 
 | File | What it holds |
 |---|---|
@@ -190,6 +204,8 @@ https://github.com/NeitLN/261_72ITSE41704_2474802010391_PharmacyStock
 Available: https://github.com/users/NeitLN/projects/1
 
 Where each reference is cited in the repository:
+
+*Table — Where each reference is cited in the repository.*
 
 | Ref. | Cited in |
 |---|---|

@@ -7,6 +7,8 @@
 
 ## C.1 What was counted, and how
 
+*Table — What each counter counts and where it is read from.*
+
 | Counter | How it is read | Source |
 |---|---|---|
 | Commits | Commits on `main` whose author is the member, **merge commits excluded** (a merge of `main` into a branch is not work) | `git log` |
@@ -34,7 +36,7 @@ TC-27; runs 77–106 were merged into `main` on 23/11.
 
 ## C.2 Counts per member
 
-**Table C.1** Work per member, `main` at `368ae91`, 23/11/2026.
+*Table C.1 — Work per member, `main` at `368ae91`, 23/11/2026.*
 
 | Member (role) | Commits | Span of commits | Files | Lines added | Lines removed | PRs opened | PRs merged | PRs open | PRs reviewed | Issues closed | Manual runs |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -61,7 +63,7 @@ is the **mean of the member's five shares**, each counter weighing the same.
 The rule is stated here before the numbers, so that no counter a member cannot
 influence alone decides the outcome.
 
-**Table C.2** Share of each counter (%).
+*Table C.2 — Share of each counter (%).*
 
 | Member | Commits | PRs opened | PRs reviewed | Issues closed | Manual runs |
 |---|---|---|---|---|---|
@@ -69,7 +71,7 @@ influence alone decides the outcome.
 | Bùi Duy Anh (B) | 37.9 | 43.4 | 29.9 | 32.2 | 18.7 |
 | Võ Hoàng Minh (C) | 23.6 | 27.2 | 47.2 | 32.2 | 43.9 |
 
-**Table C.3** Contribution, mean of the five shares.
+*Table C.3 — Contribution, mean of the five shares.*
 
 | Member | Mean | **Contribution** |
 |---|---|---|
@@ -115,7 +117,7 @@ reviewed the largest number of pull requests.
 We, the members of the group, confirm that the contribution table above
 describes the work we did in this project.
 
-**Table C.4** Signatures.
+*Table C.4 — Signatures.*
 
 | Member | Role | Student ID | Typed signature | Date |
 |---|---|---|---|---|

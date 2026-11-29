@@ -129,7 +129,7 @@ MANIFEST = [
     ('h', 2, 'Appendix A. Proposal feedback and the actions taken'),
     ('file', 'proposal-feedback.md', None, 3, {}),
     ('h', 2, 'Appendix B. Declaration of AI-tool use'),
-    ('todo', 'Appendix B is written by Võ Việt Tiến.'),
+    ('file', 'appendix-b.md', None, 3, {}),
     ('h', 2, 'Appendix C. Individual contribution table'),
     ('file', 'appendix-c.md', None, 3, {}),
     ('h', 2, 'Appendix D. Rubric self-check'),

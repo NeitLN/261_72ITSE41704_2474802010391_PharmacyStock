@@ -1,28 +1,18 @@
-# Ch.3 — Functions of B: prescriptions, dispensing, sales and returns (draft)
+# Ch.3 — Functions of B: prescriptions, dispensing, sales and returns
 
-> **Written by Duy Anh (W08-B3, #69), brought to the submitted build in
-> W09-B1 (#76).** Everything below describes `main` at `368ae91` (23/11/2026).
-> The screenshots were taken on a freshly seeded database (26/11); each
-> caption also names the test-run evidence for the same screen; the editor sets the final figure numbers when the
-> chapters are joined.
+> **Written by Duy Anh (W08-B3, #69; W09-B1, #76).** Describes `main` at
+> `368ae91` (23/11/2026); screenshots on a freshly seeded database (26/11).
+> Shortened for the final report by the editor; the facts are unchanged.
 
 This part covers the five use cases that move medicine from the shelf to the
 customer and back: taking in a prescription (UC05), dispensing it (UC06),
-selling over the counter or billing a dispensing (UC07), taking back a return
-(UC08), and keeping the patients and prescribers those documents refer to
-(UC14). All five follow the same layering as the rest of the system: a thin
-controller, a service that checks the permission first and holds every rule,
-and the `StockLedger` as the only class that changes a stock quantity.
-
-Two decisions shape all of them:
-
-- **Only a hand-over or a paid sale moves stock** (DEC-05). Entering a
-  prescription, previewing a dispensing or filling a cart reserves nothing, so
-  a draft that is abandoned leaves the shelf exactly as it was (FR-45, TC-59).
-- **Every command that moves stock is one transaction with a request ID**
-  (FR-23). The client creates the ID once per confirmation; if the same request
-  arrives again, for example after a double click or a lost response, the
-  stored result is returned and nothing moves a second time.
+selling or billing (UC07), taking back a return (UC08), and the patients and
+prescribers these documents refer to (UC14). Two decisions shape all of them.
+First, only a hand-over or a paid sale moves stock (DEC-05): a prescription, a
+preview or a cart reserves nothing, so an abandoned draft leaves the shelf as
+it was (FR-45, TC-59). Second, every command that moves stock is one
+transaction with a request ID (FR-23), so a double click or a lost response
+never moves stock twice.
 
 ## Table B.1 — The five use cases at a glance
 
@@ -30,61 +20,49 @@ Two decisions shape all of them:
 |---|---|---|---|---|---|
 | UC05 Take in a prescription | Pharmacist | Patient, prescriber, reference, issue date; per item medicine, strength, quantity, dose, route, days of use | Prescription RECEIVED with `validUntil` = issue date + 5 days; VERIFIED after review | None | BR04, BR10 |
 | UC06 Dispense a prescription | Pharmacist | Prescription, quantity per item, request ID; a note when handing over less than outstanding | One dispensing, one line per batch used; status PARTIALLY or FULLY_DISPENSED | `DISPENSE` movement per batch line | BR01–BR04, BR07, BR10 |
-| UC07 Record a sale | Cashier | OTC lines (medicine, quantity) and/or one unbilled dispensing; request ID | Receipt `RC-yyyymmdd-nnnn` with lines, unit prices on the sale date and total | `SALE` movement per batch for OTC lines; **none** for billed lines | BR01–BR04, BR09 |
-| UC08 Process a return | Cashier | Receipt number, quantity per sale line, reason; request ID | Return slip `RT-yyyymmdd-nnnn`, lines *Pending assessment*, refund at the price paid | `RETURN` movement into **quarantine** of the original batch | BR05, BR11 |
-| UC14 Customers and prescribers | Pharmacist, Manager | Customer: name, phone, date of birth, address. Prescriber: licence number, name, clinic | Customer with code `KHnnnn`; prescriber with a unique licence number, active or not | None | — |
+| UC07 Record a sale | Cashier | OTC lines and/or one unbilled dispensing; request ID | Receipt `RC-yyyymmdd-nnnn` with prices on the sale date and total | `SALE` movement per batch for OTC lines; none for billed lines | BR01–BR04, BR09 |
+| UC08 Process a return | Cashier | Receipt number, quantity per sale line, reason; request ID | Return slip `RT-yyyymmdd-nnnn`, lines *Pending assessment*, refund at the price paid | `RETURN` movement into quarantine of the original batch | BR05, BR11 |
+| UC14 Customers and prescribers | Pharmacist, Manager | Customer: name, phone, date of birth, address. Prescriber: licence number, name, clinic | Customer code `KHnnnn`; prescriber with a unique licence number | None | - |
 
 ## UC05 — Take in a prescription
 
-The pharmacist records the prescription the patient hands over: patient,
-prescriber, reference, issue date and one line per prescribed medicine. A
-patient or prescriber not on file is created from the same form
-(quick-create, FR-15). The system validates every field and reports each error
-under its own field, with dotted paths for item lines such as
-`items.1.quantityPrescribed`; it then computes `validUntil` as the issue date
-plus five days (FR-14) and stores the prescription as RECEIVED.
-
-Before anything can be dispensed, the pharmacist records the professional
-review and the prescription becomes VERIFIED, with the reviewer and the time
-(FR-44). Editing a verified prescription sends it back to RECEIVED, so it must
-be reviewed again; once anything has been dispensed it can no longer be edited
-(BR07). The checks of a valid prescription (DEC-03) live in one class,
-`PrescriptionValidator`, so verification and every later dispensing apply
-exactly the same rules.
+The pharmacist records the prescription: patient, prescriber, reference, issue
+date and one line per medicine. A patient or prescriber who is not on file can
+be created from the same form (FR-15). Each error is shown under its own field,
+also for item lines (`items.1.quantityPrescribed`). The system sets
+`validUntil` to the issue date plus five days (FR-14) and saves the
+prescription as RECEIVED. Before anything can be dispensed, the pharmacist
+records the review and the prescription becomes VERIFIED (FR-44). Editing a
+verified prescription sends it back to RECEIVED, and after the first
+hand-over it cannot be edited (BR07). All checks live in one class,
+`PrescriptionValidator`, so verification and dispensing apply the same rules.
+Figure B.1 shows the form refusing an item line without a dose.
 
 ![Figure B.1 — The prescription form refusing an item line](figures/B01-prescription-dose-required.png)
 
 *Figure B.1 — The prescription form refusing an item line: AMOX500 saved
-without a dose, "Dose is required." under the field and nothing saved (same
-check as TC-47, `tests/manual/evidence/TC-47-5-missing-dose-2026-10-20.png`).*
+without a dose, "Dose is required." under the field and nothing saved (TC-47).*
 
-Test evidence: TC-47 (multi-item prescription, missing fields) and TC-58
-(dispense unverified, edit after verification) pass; 13 e2e tests in
-`prescriptions.e2e-spec.ts` and the `BR04-*`, `BR10-*` unit tests.
+**Tests.** TC-47 and TC-58 pass; 13 e2e tests in `prescriptions.e2e-spec.ts`
+and the `BR04-*`, `BR10-*` unit tests.
 
 ## UC06 — Dispense against a prescription
 
-The pharmacist opens a verified prescription and sees, per item, the quantity
-prescribed, already dispensed and outstanding. *Preview* proposes the batches
-to take, in FEFO order, with a warning and the days left when a batch expires
-inside the medicine's alert window or before the end of the days of use
-(FR-16). Preview changes nothing. *Hand over* then sends the quantities with a
-fresh request ID.
-
-The service re-checks everything at the hand-over, because the screen may be
-old: the prescription is still valid and within `validUntil` (BR04, BR10), no
-item goes above the quantity prescribed (BR07), and there is enough eligible
-stock (BR03). A shortage refuses the whole hand-over and names the quantity
-that can be issued (FR-18); handing over less is allowed only with a note on
-the treatment (DEC-02). Then, in one transaction, it writes one dispense line
-and one `DISPENSE` movement per batch used, raises each item's dispensed
-quantity and sets the prescription to PARTIALLY_DISPENSED or FULLY_DISPENSED
-(FR-22).
+For a verified prescription the pharmacist sees, per item, the quantity
+prescribed, dispensed and still outstanding. *Preview* proposes the batches in
+FEFO order and warns when a batch expires soon or before the end of the
+treatment (FR-16); it changes nothing. *Hand over* sends the quantities with a
+new request ID. The service checks everything again, because the screen may be
+old: the prescription is still valid (BR04, BR10), no item goes above the
+prescribed quantity (BR07), and there is enough stock (BR03). A shortage
+refuses the hand-over and says how many can be issued (FR-18); handing over
+less is only allowed with a note (DEC-02). Then, in one transaction, the
+service writes one dispense line and one `DISPENSE` movement per batch and
+updates the status to PARTIALLY_DISPENSED or FULLY_DISPENSED (FR-22).
 
 ### Code excerpt B.1 — choosing the batches (FEFO)
 
-`src/backend/src/issuing/fefo-allocator.ts`, `allocate` (the arguments of
-`warningFor` shortened)
+`src/backend/src/issuing/fefo-allocator.ts`, `allocate` (shortened)
 
 ```ts
 const eligible = request.batches
@@ -106,16 +84,12 @@ for (const batch of eligible) {
 return { ok: true, lines, available };
 ```
 
-A batch is *eligible* when it is ACTIVE, holds sellable stock and expires
-after the business date (BR02, DEC-01: a batch expiring today is already
-refused). `compareFefo` orders by expiry date, then by receipt time, batch
-number and id (DEC-07), so the choice is the same every time. The allocator is
-all-or-nothing: if the eligible batches together cannot cover the request it
+A batch is eligible when it is ACTIVE, has sellable stock and expires after the
+business date (BR02, DEC-01). `compareFefo` sorts by expiry date, then receipt
+time, batch number and id (DEC-07), so the result is always the same. The
+allocator is all-or-nothing: if the batches cannot cover the request it
 returns no lines and the available quantity, which becomes the error message.
-It is a plain class with no database, so its rules are unit-tested directly
-(`BR01-*`, `BR02-*`). The ledger's `lockEligibleBatches` returns the same
-batches in the same order under a row lock; the allocator applies the rule
-again so that it holds on its own.
+It is a plain class, so we unit-test it directly (`BR01-*`, `BR02-*`).
 
 ### Code excerpt B.2 — a repeated hand-over returns the first result
 
@@ -141,112 +115,82 @@ if (done) {
 }
 ```
 
-The order matters. The check runs *after* the prescription row is locked, so
-two copies of the same request cannot both pass it: the second waits for the
-first to commit and then finds the stored result. The result is saved in the
-same transaction as the movements, so either both exist or neither does. A
-request ID reused with different content is refused rather than silently
-answered with an unrelated result.
+The check runs after the prescription row is locked, so two copies of the same
+request cannot both pass: the second waits and then finds the stored result.
+The result is saved in the same transaction as the movements, and a request ID
+reused with different content is refused. Figure B.2 shows the preview and the
+recorded hand-over.
 
 ![Figure B.2 — The dispense tab, preview](figures/B02-dispense-preview.png)
 
 ![Figure B.2 — The dispense tab, hand-over recorded](figures/B03-dispense-recorded.png)
 
-*Figure B.2 — The dispense tab: the preview of the FEFO batch for
-RX-20261126-0101, then the hand-over recorded, 10 of AMOX527102 and nothing
-outstanding (the TC-04 runs show the same with two batches,
-`tests/manual/evidence/TC-04-w8-1-preview-2026-11-05.png`).*
+*Figure B.2 — The dispense tab: the FEFO preview for RX-20261126-0101, then
+the hand-over recorded, 10 of AMOX527102 and nothing outstanding (TC-04).*
 
-Concurrency: when two pharmacists, or a pharmacist and a cashier, reach for
-the last units at the same moment, the medicine row lock makes them take turns;
-the second sees the new quantity and is refused, never driving stock negative
-(A10). This is tested 20 rounds at a time in `races.e2e-spec.ts` (RACE-01…05),
-two of them with the overlap forced by holding the lock until both requests
-wait (#67).
+When two users reach for the last units at once, the medicine row lock makes
+them take turns, and the second one is refused instead of driving stock
+negative. This is tested 20 rounds at a time in `races.e2e-spec.ts`
+(RACE-01…05).
 
-Test evidence: TC-04 to TC-14, TC-26 (run 77), TC-27 (run 107), TC-37, TC-38,
-TC-54 (run 78), TC-57, TC-59, TC-60 and TC-62 pass; 14
-e2e tests in `dispensing.e2e-spec.ts`, plus `BR01-*`, `BR02-*`, `BR03-*`,
-`BR07-*` unit tests.
+**Tests.** TC-04 to TC-14, TC-26, TC-27, TC-37, TC-38, TC-54, TC-57, TC-59,
+TC-60 and TC-62 pass; 14 e2e tests in `dispensing.e2e-spec.ts`, plus the
+`BR01-*`, `BR02-*`, `BR03-*` and `BR07-*` unit tests.
 
 ## UC07 — Record a sale
 
-The cashier sells over-the-counter medicines, or takes payment for a
-dispensing already handed over, or both on one receipt.
-
-- **Over the counter.** Each line is taken from the batches that expire first,
-  exactly as in UC06, with one sale line and one `SALE` movement per batch
-  used. A prescription-only or controlled medicine is refused on its line
-  (BR04, DEC-09: the counter accepts only medicines classified OTC), so the
-  counter cannot bypass UC05 and UC06.
-- **Billing a dispensing.** The stock already left at the hand-over, so billing
-  creates one sale line per dispense line, links the dispense line to the sale,
-  and posts **no** movement (DEC-05, FR-26). A dispensing can be billed once; a second attempt
-  is refused (`ALREADY_BILLED`).
-
-Every line stores the unit price in force on the sale date, read from the
-dated price history (BR09), so a later price change never alters a past
-receipt. Money is stored as PostgreSQL `numeric(12,2)` and travels as a string; the
-service converts it to whole *xu* (hundredths of a dong) for the arithmetic and
-back (`money.ts`), so no amount ever passes through floating point.
+The cashier sells over-the-counter medicines, takes payment for a dispensing
+that was already handed over, or both on one receipt. Over-the-counter lines
+are taken from the batches that expire first, as in UC06, with one `SALE`
+movement per batch. A prescription-only or controlled medicine is refused on
+its line (BR04, DEC-09), so the counter cannot bypass UC05 and UC06. Billing a
+dispensing posts no movement, because the stock already left at the hand-over
+(DEC-05, FR-26), and a dispensing can only be billed once (`ALREADY_BILLED`).
+Every line stores the price in force on the sale date (BR09). Money is stored
+as `numeric(12,2)` and calculated in whole *xu* (`money.ts`), never as a
+floating-point number. Figure B.3 shows a receipt for a billed dispensing.
 
 ![Figure B.3 — A receipt for a billed dispensing](figures/B04-billed-receipt.png)
 
 *Figure B.3 — The receipt for a billed dispensing: the price on the sale date,
-and "Handed over earlier — no stock movement" (TC-15,
-`tests/manual/evidence/TC-15-w8-1-receipt-2026-11-05.png`).*
+and "Handed over earlier, no stock movement" (TC-15).*
 
-Test evidence: TC-15, TC-35, TC-36, TC-52, TC-55 and TC-59 pass; 23 e2e tests in
-`sales.e2e-spec.ts` and `sales-billing.e2e-spec.ts`; `BR09-01…06` against the
-database (#228).
+**Tests.** TC-15, TC-35, TC-36, TC-52, TC-55 and TC-59 pass; 23 e2e tests in
+`sales.e2e-spec.ts` and `sales-billing.e2e-spec.ts`; `BR09-01…06` (#228).
 
 ## UC08 — Process a return
 
-The cashier finds the sale by receipt number. The screen shows, per line, the
-quantity sold, already returned and still returnable. The cashier enters the
-quantities and a reason, and confirms with a request ID. The service refuses a
-line that would return more than is returnable (`RETURN_EXCEEDS_SOLD`, on that
-line). In one transaction it then calls the ledger's `receiveReturn` for each
-line. This adds the quantity to the **quarantine** of the batch the sale took
-it from, and leaves sellable stock unchanged (BR11, FR-28). The return lines
-are stored as *Pending assessment* at the original unit price, so the refund is
-the price paid. The original sale and its movements are never edited (BR05);
-the sale only records how much has been returned.
-
-The goods stay in quarantine until a manager releases them to sellable stock
-or rejects them for destruction (UC11, Minh). Because they are not sellable,
-a returned item of unknown storage history cannot be sold again by mistake,
-and the low-stock alert is not cleared by goods that may never come back
-(TC-63).
+The cashier finds the sale by its receipt number and sees, per line, how much
+was sold, returned and can still be returned. A line that returns too much is
+refused (`RETURN_EXCEEDS_SOLD`). In one transaction the ledger's
+`receiveReturn` adds each quantity to the **quarantine** of the batch it was
+sold from, so sellable stock does not change (BR11, FR-28). The lines are
+saved as *Pending assessment* at the price paid, which is the refund. The
+original sale is never edited (BR05). The goods stay in quarantine until a
+manager releases or rejects them (UC11), so a returned box cannot be sold
+again by mistake (TC-63). Figure B.4 shows a return slip.
 
 ![Figure B.4 — The return slip](figures/B05-return-slip.png)
 
 *Figure B.4 — The return slip RT-20261126-0001: one LORA10 back from receipt
-RC-20261119-0001, refunded at the price paid and Pending assessment in
-quarantine (TC-16, `tests/manual/evidence/R-1-tc16-return-slip-2026-11-05.png`).*
+RC-20261119-0001, refunded at the price paid and Pending assessment (TC-16).*
 
-Test evidence: TC-16, TC-17, TC-18 and TC-50 pass; 14 e2e tests in
+**Tests.** TC-16, TC-17, TC-18 and TC-50 pass; 14 e2e tests in
 `returns.e2e-spec.ts` and the ledger tests for `receiveReturn`.
 
 ## UC14 — Customers and prescribers
 
-Customers and prescribers are the reference data the prescription points to.
 A customer gets a code `KHnnnn` that never changes. A prescriber's licence
-number is unique regardless of letter case and surrounding spaces, because it
-is trimmed and stored in capitals (#205, TC-49). A prescriber who may no longer prescribe
-is deactivated, not deleted, so every past prescription still shows who wrote
-it, while a new prescription cannot refer to them.
+number is unique regardless of letter case and spaces (#205, TC-49). A
+prescriber who may no longer prescribe is deactivated, not deleted, so old
+prescriptions still show who wrote them. We built the API (list, search,
+create, edit, deactivate, activate), the quick-create from the prescription
+form, and the two list screens `CustomersPanel` and `PrescribersPanel` (#247).
+The phone search ignores spaces and dashes (#279), and a customer's
+prescription history opens from the same screen (#291).
 
-**What is built.** The API (list, search, create, edit, deactivate and
-activate), the quick-create from the prescription form, and the two list
-screens `CustomersPanel` and `PrescribersPanel` (UC14, #247), both reachable
-from *Prescriptions & dispensing*. The customer search ignores spaces and
-dashes in a phone number (#279), and a customer's prescription history opens
-from the same screen (#291).
-
-Test evidence: TC-49 passes (run 64, after the licence-case fix #201), the
-screen checks of run 79 cover search, add, edit, deactivate and the
-validation errors, and `parties.e2e-spec.ts` holds the API tests.
+**Tests.** TC-49 passes (run 64); run 79 covers the screens (search, add,
+edit, deactivate, validation); `parties.e2e-spec.ts` holds the API tests.
 
 ## What is not built, and why
 

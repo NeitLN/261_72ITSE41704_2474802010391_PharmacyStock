@@ -3,23 +3,24 @@
 > **Written by Tiến (#73).** The requirement tables are not copied here: the
 > report build inserts them from `docs/requirements/functional-requirements.md`
 > (the `{{…}}` lines), so the report and the repository always agree. Status
-> as of `main` at `9063509`.
+> as of `v1.0.2`.
 
 ## 2.3 Requirement Analysis
 
-The requirements were first written for Proposal v1.1, then kept in the
-repository under fixed numbers. Code, tests and this report refer to them by
-number. A change to one goes through a pull request that also updates the use
-case and the test cases it affects. There are 48 functional requirements (40
-Must, 6 Should, 2 Could) and 13 non-functional ones. Every Must requirement is
-traced to a use case, the code that implements it and at least one test
-(`docs/requirements/traceability-matrix.md`).
+We first wrote the requirements for Proposal v1.1 and then kept them in the
+repository with fixed numbers, so the code, the tests and this report can all
+refer to them by number. If a requirement changes, the same pull request also
+updates the use case and the test cases it affects. There are 48 functional
+requirements (40 Must, 6 Should, 2 Could) and 13 non-functional ones. Every
+Must requirement is traced to a use case, to the code that implements it and
+to at least one test (`docs/requirements/traceability-matrix.md`).
 
 ### Functional requirements
 
 The sixteen use cases group the functional requirements into seven modules
-(Table 2.1). Each member owns whole modules, from screen to test. All sixteen
-were built: thirteen Must and the three Should use cases UC13–UC15.
+(Table 2.1). Each of us owned whole modules, from the screen down to the
+tests. All sixteen were built: the thirteen Must use cases and the three
+Should use cases UC13–UC15.
 
 *Table 2.1 — Use cases, actors and owners*
 
@@ -42,8 +43,11 @@ were built: thirteen Must and the three Should use cases UC13–UC15.
 | UC15 | Manage users, roles and permissions | Manager | Minh | Should |
 | UC16 | Sign in and sign out | All roles | Minh | Must |
 
-Table 2.2 lists every functional requirement with its priority, use case and
-test cases. The rules that go beyond CRUD are stated once as business rules
+Table 2.2 lists every functional requirement with its priority, use case,
+test cases and status at `v1.0.2`. Only FR-42 (a Could item) was not built,
+FR-43 was built as CSV export only, and the price-change part of FR-41 has
+automated tests but no manual run yet. The rules that go beyond CRUD are
+written once as business rules
 (BR01–BR11, `docs/requirements/business-rules.md`) and cited by the
 requirements: FEFO batch selection (BR01), no expired stock issued (BR02), no
 negative stock (BR03), a valid prescription for prescription and controlled
@@ -60,7 +64,7 @@ quarantine (BR11). Unit conversion (BR06) was a Could item and was not built.
 
 The non-functional requirements follow the ISO/IEC 25010 quality
 characteristics. Each one has a number and a way to measure it (Table 2.3).
-The measured results are in Ch.3 §3.4.
+The results we measured are in §3.4.
 
 *Table 2.3 — Non-functional requirements*
 
@@ -68,9 +72,9 @@ The measured results are in Ch.3 §3.4.
 
 ### User requirements
 
-Three roles use the system. Each sees only the screens its permissions allow,
-and every service checks the permission again, so a hidden screen is never the
-only protection (FR-39).
+Three roles use the system. Each role only sees the screens it is allowed to
+use, and every service checks the permission again on the server, so hiding a
+screen is never the only protection (FR-39) (Table 2.4).
 
 *Table 2.4 — Users and what they need*
 
@@ -80,7 +84,7 @@ only protection (FR-39).
 | Pharmacist | Prescriptions and their verification, dispensing, counting in a stock take, stock lookup | The system picks the right batch and refuses an expired one or a quantity above the prescription; quick entry while the customer waits |
 | Cashier | Over-the-counter sales, billing a dispensing, returns, stock lookup | A fast sale with a correct receipt; a return refunded at the price paid |
 
-The customer, the supplier and the lecturer are indirect stakeholders: the
-customer never receives an expired or wrongly dispensed medicine, the supplier
-appears only as data on a goods receipt, and the lecturer assesses the
-requirements, design and evidence of teamwork.
+The customer, the supplier and the lecturer are indirect stakeholders. The
+customer should never receive an expired or wrongly dispensed medicine, the
+supplier only appears as data on a goods receipt, and the lecturer assesses
+our requirements, design and teamwork.

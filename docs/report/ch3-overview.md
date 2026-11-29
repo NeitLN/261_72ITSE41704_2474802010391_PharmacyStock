@@ -2,27 +2,28 @@
 
 > **Written by Tiến (#73, #82).** Sections 3.1, 3.2.1, 3.3.1 and 3.3.4 of the
 > template; the report build puts each one in its place among the other Ch.3
-> files. Describes `main` at `9063509` (22/11/2026).
+> files. Describes `v1.0.2` (27/11/2026).
 
 ## 3.1 Problem Description and System Objectives
 
 ### Problem statement
 
-A small pharmacy keeps stock per medicine, not per batch, in a notebook or a
-spreadsheet. Nobody can tell which box expires first, so expired stock is
-found at the counter. The picking order depends on memory. Figures drift from
-the shelf, and a correction overwrites the old number. A prescription is
-checked by hand, and returned goods go back on the shelf unchecked (Ch.2
-§2.2). The problem is not missing data entry. It is that nothing **enforces**
-the rules a pharmacy must follow.
+A small pharmacy usually keeps stock per medicine, not per batch, in a
+notebook or a spreadsheet. Nobody can tell which box expires first, so expired
+stock is only found at the counter. Which box to pick depends on someone's
+memory. The figures slowly stop matching the shelf, and a correction just
+overwrites the old number. Prescriptions are checked by hand, and returned
+goods go back on the shelf without a check (§2.2). The pharmacy already writes
+things down. What is missing is something that stops staff from breaking the
+rules.
 
 ### Objectives of the proposed solution
 
-A web application where the rules are enforced by the system, in the service
-layer, for every user and every request:
+We proposed a web application where the system itself checks the rules, in
+the service layer, for every user and every request:
 
-- stock is held per batch, and every change is one movement in an append-only
-  ledger, so every figure can be explained;
+- stock is kept per batch, and every change is one movement in an
+  append-only ledger, so we can explain every figure;
 - dispensing and sales pick batches by FEFO and never issue an expired, held,
   recalled or quarantined unit;
 - stock never goes negative, even when two users compete for the last units;
@@ -43,8 +44,9 @@ data only, run locally.
 
 ### Functional decomposition diagram
 
-The system is decomposed into seven modules. Each is owned by one member from
-screen to test, and each maps to NestJS modules on the server (Figure 3.1).
+We split the system into seven modules (Figure 3.1). Each module has one
+owner, from the screen down to the tests, and maps to NestJS modules on the
+server.
 
 ```mermaid
 flowchart TB
@@ -91,50 +93,27 @@ cases. Every actor link follows the permission table of Ch.2 (Table 2.4).
 | Tools | Git and GitHub (issues, pull requests, projects), VS Code, Docker Desktop or Podman, mermaid for diagrams | — |
 
 Every runtime library, with its exact version, licence and purpose, is listed
-in the references and libraries appendix (`docs/report/references.md`).
+in Appendix F.
 
 ## 3.3.4 Other Deliverables
 
-### APIs
+**APIs.** A REST API under `/api`: 81 routes behind sign-in, plus sign-in and
+a health check. Every route and its permission is listed in
+`docs/design/access-control.md`, and errors have one shape
+(`docs/design/error-handling.md`).
 
-A REST API under `/api`, 81 routes behind sign-in plus `POST /api/auth/login` and the health check.
-Every route and the permission it needs is in
-`docs/design/access-control.md`, and the automated matrix TC-53 checks every
-route for every role. Errors have one shape,
-`{ statusCode, code, message, errors[] }` (`docs/design/error-handling.md`).
+**Documentation.** The `README.md` and run guide (`docs/run-guide.md`); the
+requirements, business rules, use cases and traceability matrix
+(`docs/requirements/`); the design documents and diagrams (`docs/design/`,
+`docs/diagrams/`), with the class diagram, ERD and data dictionary generated
+from the code; the manual test cases and run log (`tests/manual/`); and the
+weekly plans, reports and journal. Everything is in the team repository [1],
+and the work was planned on the GitHub project board [2].
 
-### Documentation
-
-- `README.md` and the run guide `docs/run-guide.md`: install, configure, seed,
-  run, test, back up and restore.
-- Requirements: functional and non-functional requirements, business rules,
-  sixteen use-case specifications, business decisions with the pharmacist's
-  review, and the traceability matrix (`docs/requirements/`).
-- Design: domain model, data dictionary, stock ledger, error handling, access
-  control, UI design and brand guide (`docs/design/`); use case, class,
-  sequence and entity-relationship diagrams (`docs/diagrams/`), the class
-  diagram, ERD and data dictionary generated from the code (`npm run
-  diagrams`).
-- Tests: 65 manual test cases and the log of every run with its evidence
-  (`tests/manual/`).
-- Process: the ten weekly plans, weekly progress reports, meeting journal and
-  the GitHub project board [2].
-
-Everything above is in the team repository [1].
-
-### Deployment files
-
-`docker-compose.yml` (PostgreSQL 18), `.env.example` for server and client,
-the migrations in `src/backend/src/migrations/`, the seed (`npm run seed`:
-reference data and a two-month simulated history), and the CI workflow in
-`.github/workflows/`. Releases are tagged `v0.1`, `v0.2` and `v1.0`.
-
-### Supporting materials
-
-As-built and design wireframes (`docs/diagrams/wireframes/`), the LotOrder
-identity (`docs/assets/`), the performance and backup scripts (`npm run
-perf:load`, `perf:measure`, `balances`), and the progress dashboard on GitHub
-Pages.
+**Deployment files.** `docker-compose.yml` for PostgreSQL, `.env.example`
+files, the migrations, the seed script (`npm run seed`) and the CI workflow in
+`.github/workflows/`. Releases are tagged `v0.1`, `v0.2`, `v1.0`, `v1.0.1` and
+`v1.0.2`; the submitted build is `v1.0.2`.
 
 ## References (this chapter)
 

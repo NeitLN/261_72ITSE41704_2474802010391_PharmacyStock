@@ -1,15 +1,14 @@
-# Ch.3 — Architecture and data (draft)
+# Ch.3 — Architecture and data
 
-> **Draft for W08-A3 (#66), written by Tiến.** Final in W09-A1, on `v1.0`:
-> the ERD and class diagram are regenerated from the code then (#71), and table
-> and figure numbers are set by the editor. Describes `v1.0.1` (26/11/2026).
+> **Written by Tiến (W08-A3 #66, W09-A1).** The ERD and class diagram are
+> generated from the code (#71). Describes `v1.0.2` (27/11/2026).
 
 ## 3.1 Architecture
 
-The system has three parts: a React client in the browser, a NestJS server,
-and a PostgreSQL 18 database (Figure 3.1). The client never reaches the
-database; every read and write goes through the server's JSON API under
-`/api`, and every request except sign-in carries a signed token (NFR-05).
+The system has three parts: a React client in the browser, a NestJS server
+and a PostgreSQL 18 database (Figure 3.1). The client never talks to the
+database directly; every read and write goes through the server's JSON API
+under `/api` with a signed token (NFR-05).
 
 ```mermaid
 flowchart LR
@@ -29,10 +28,15 @@ flowchart LR
 
 *Figure 3.1 — Client, server and database, with the three server layers.*
 
-Inside the server each use-case group is a NestJS module (18 modules in
-`src/backend/src/`, for example `catalogue`, `receiving`, `dispensing`,
-`sales`, `returns`, `stocktake`, `reports`). A module has the same three
-layers everywhere (Table 3.L):
+Inside the server, each group of use cases is a NestJS module (18 modules,
+for example `catalogue`, `receiving`, `dispensing`, `sales`, `stocktake`,
+`reports`), and every module has the same three layers (Table 3.L). Rules that
+do not need the database are plain classes with their own unit tests:
+`FefoAllocator`, `PrescriptionValidator`, `ExpiryPolicy` and `ReportGenerator`.
+Services throw our own domain errors (`ValidationFailed`, `PermissionDenied`,
+`NotFound`, `Conflict`, `BusinessRuleViolation`), and one filter turns them
+into the same JSON shape with the field name, so the client can show each
+message under its field (NFR-04).
 
 *Table 3.L — The three layers of every server module.*
 
@@ -40,24 +44,49 @@ layers everywhere (Table 3.L):
 |---|---|---|
 | Controller (`*.controller.ts`) | Maps a route and its validated DTO to one service call | Holds a rule or touches the database |
 | Service (`*.service.ts`) | Checks the permission first (`assertPermission`), applies the business rules, runs the transaction | Changes a stock quantity directly |
-| Data access (entities, `StockLedger`) | Reads and writes rows; `StockLedger` is the only code that changes stock, and it refuses a change that would break a stock invariant (negative stock, BR03; releasing an expired or controlled batch) | Checks permissions or a use case's own rules; the service decides those |
+| Data access (entities, `StockLedger`) | Reads and writes rows; `StockLedger` is the only code that changes stock and refuses a change that would make it negative (BR03) | Checks permissions or a use case's own rules |
 
-Rules that need no database are plain classes with unit tests:
-`FefoAllocator` (BR01, BR02), `PrescriptionValidator` (BR04, BR07, BR10),
-`ExpiryPolicy`, and `ReportGenerator` with one subclass per report (UC10–UC12).
+## 3.4 Data flow of one command
 
-**Errors.** Services throw domain errors (`ValidationFailed` 400,
-`PermissionDenied` 403, `NotFound` 404, `Conflict` 409,
-`BusinessRuleViolation` 422) instead of HTTP exceptions. One filter turns them
-into a single shape, `{ statusCode, code, message, errors[] }`, where each
-error names its field. The client places the message under that field
-(NFR-04). This keeps HTTP out of the business code and gives the screens one
-format to handle.
+Figure 3.9 shows the data flow of the main stock commands: who sends data in,
+which process handles it and which data stores it reads and writes. Every
+command that changes stock writes through the ledger into `batches` and
+`stock_movements`.
+
+```mermaid
+flowchart LR
+    MGR(["Manager"]) -- "receipt lines" --> P1["1 Record goods receipt"]
+    PH(["Pharmacist"]) -- "verified prescription, quantities" --> P2["2 Dispense"]
+    CA(["Cashier"]) -- "sale lines, request ID" --> P3["3 Sell over the counter"]
+    CA -- "receipt number, lines to return" --> P4["4 Return into quarantine"]
+    P1 & P2 & P3 & P4 --> L["5 StockLedger: lock, check, post"]
+    L <--> DB1[("batches")]
+    L --> DB2[("stock_movements")]
+    DB3[("medicine_prices")] -- "price on the sale date" --> P3
+    P2 <--> DB4[("prescriptions")]
+    P3 --> DB5[("sales, processed_requests")]
+    P3 -- "receipt" --> CA
+    P2 -- "hand-over record" --> PH
+```
+
+*Figure 3.9 — Data flow of the stock commands.*
+
+Figure 3.10 follows one of them, an over-the-counter sale. The client sends
+the lines with a request ID; the service checks `sale.create`; the ledger
+locks the medicines in id order and then their batches in FEFO order;
+`FefoAllocator` splits each quantity across batches; the service reads the
+prices in force on the sale date, writes the sale, its lines and one `SALE`
+movement per batch, and stores the result under the request ID, so a repeated
+request returns the same receipt (FR-23). On a database with 10,000 movements
+this takes 66 ms on the server and 258 ms from *Pay* to the receipt on screen
+(TC-29).
+
+{{diagram:sequence-diagrams.md@2a. Over-the-counter sale|Figure 3.10 — Sequence of an over-the-counter sale (UC07)}}
 
 ## 3.2 Data
 
-The schema has 29 entities (`src/backend/src/entities/`). They fall into six
-groups (Table 3.1). The ERD follows below.
+The schema has 29 entities (`src/backend/src/entities/`) in six groups
+(Table 3.1).
 
 *Table 3.1 — Entity groups.*
 
@@ -70,10 +99,12 @@ groups (Table 3.1). The ERD follows below.
 | Stock control | `Batch`, `StockMovement`, `StockTake`, `StockTakeLine`, `StockTakeMedicine`, `StockTakeCounter`, `StockAlert`, `DestructionRecord` |
 | Access, audit, infrastructure | `User`, `Role`, `Permission`, `AuditLog`, `ProcessedRequest` |
 
-The ERD is generated from the entities by `npm run diagrams` (#71) and drawn
-per subsystem, so each part stays readable (the six figures below). The full
-column list of every table is in the data dictionary
-(`docs/design/data-dictionary.md`).
+We generate the ERD from the entities with `npm run diagrams` (#71) and draw
+it per subsystem so that each part stays readable: Figure 3.2 shows the
+catalogue, Figure 3.3 purchasing, Figure 3.4 stock and control, Figure 3.5
+prescriptions and dispensing, Figure 3.6 sales and returns, and Figure 3.7
+access and infrastructure. The full column list is in
+`docs/design/data-dictionary.md`.
 
 {{diagram:erd.md@Catalogue|Figure 3.2 — ERD: catalogue}}
 
@@ -87,60 +118,41 @@ column list of every table is in the data dictionary
 
 {{diagram:erd.md@Access and infrastructure|Figure 3.7 — ERD: access and infrastructure}}
 
-The services and domain classes around the ledger are in Figure 3.8 (class
-diagram, written by hand; the entity classes are generated like the ERD,
-`docs/diagrams/class-diagram.md`).
+Figure 3.8 is the class diagram of the services and domain classes around the
+ledger (`docs/diagrams/class-diagram.md`).
 
 {{diagram:class-diagram.md@Stock: the ledger and the rules it applies|Figure 3.8 — Class diagram: the stock ledger and the rules it applies}}
 
-Five decisions shape the data model:
+Five decisions shaped our data model:
 
-1. **Stock is held on `Batch`, never on `Medicine`.** Expiry belongs to a
-   delivered lot, so a single quantity per medicine could not express FEFO or
-   the expiry ban. A batch has three quantities: sellable, quarantine and
-   pending destruction.
-2. **`StockMovement` is append-only.** A trigger in the first migration
-   (`trg_stock_movements_append_only`) refuses every `UPDATE` and `DELETE`. A
-   correction is a new movement that references the original, at most once
-   (BR05).
-3. **Expiry is computed, not stored.** A batch can be issued only while its
-   expiry date is after the business date in Asia/Ho_Chi_Minh (DEC-01). A
-   stored "expired" status would go stale at midnight.
-4. **What was prescribed and what was handed over are different rows.**
-   `PrescriptionItem` holds the order and `DispenseLine` the hand-over, which
-   is what makes partial dispensing and the BR07 check possible.
-5. **Money is copied onto the line.** `SaleLine.unitPrice` and
-   `GoodsReceiptLine.unitCost` are written when the document is made, and
-   prices are a dated history (`MedicinePrice`, BR09). A later price change
-   never rewrites a past sale. Money columns are `numeric(12,2)` and are read
-   as strings, so no amount passes through floating point.
+1. **Stock is kept on `Batch`, never on `Medicine`,** because expiry belongs to
+   a delivery. A batch has three quantities: sellable, quarantine and pending
+   destruction.
+2. **`StockMovement` is append-only.** A database trigger refuses every
+   `UPDATE` and `DELETE`; a correction is a new opposite movement (BR05).
+3. **Expiry is calculated, not stored,** from the business date in Vietnam
+   time (DEC-01), so it is never out of date after midnight.
+4. **What was prescribed and what was handed over are different rows**
+   (`PrescriptionItem`, `DispenseLine`), which makes partial dispensing and
+   BR07 possible.
+5. **Prices are copied onto each line** and kept as a dated history (BR09).
+   Money is `numeric(12,2)` and is never handled as a floating-point number.
 
 The schema is built only by migrations (`synchronize` is off). There are
-eight: the initial schema with its constraints and triggers, then seven short
-hand-written changes, each merged with the feature that needed it. Examples
-are the time a movement was written (batch history order), the counters of a
-stock take (BR08), destruction records (FR-47), and the last one from the
-final code review: a token version per user, one line per batch on a stock
-take, and indexes on the foreign keys that reports follow.
+eight: the initial schema with its constraints and triggers, and seven short
+changes, each merged with the feature that needed it (Appendix F).
 
 ## 3.3 The stock ledger
 
-Every change of stock goes through one class, `StockLedger`
-(`src/backend/src/stock/stock-ledger.ts`). It does three things in one
-transaction:
+Every stock change goes through one class, `StockLedger`
+(`src/backend/src/stock/stock-ledger.ts`). In one transaction it locks the
+rows, changes the batch quantities and writes one movement per change, and the
+document (receipt, dispense lines, sale, return) is saved in the same
+transaction, so they commit or roll back together (FR-09, NFR-07). The ledger
+always locks in the same order, first every medicine in ascending id and then
+the batches, so two commands cannot end up waiting for each other.
 
-1. locks the rows;
-2. changes the batch quantities;
-3. writes one movement per change.
-
-The document (receipt, dispense lines, sale, return) is saved with the same
-transaction manager, so the document and its movements commit or roll back
-together (FR-09, NFR-07).
-
-The ledger enforces a lock order: every medicine row first, in ascending id,
-then the batches. Two commands therefore never wait for each other in a cycle.
-
-### Code excerpt 3.1 — the lock order is enforced, not just documented
+### Code excerpt 3.1 — the ledger checks the lock order in code
 
 `src/backend/src/stock/stock-ledger.ts`, `lockMedicines` (query shortened)
 
@@ -160,41 +172,12 @@ if (this.highestMedicineId !== null && ids[0] < this.highestMedicineId) {
 // SELECT … FROM medicines WHERE id IN (…) ORDER BY id FOR NO KEY UPDATE
 ```
 
-A convention in a design document is easy to break in a new feature. Here a
-command that locks a batch before its medicine, or medicines out of order,
-fails at once in its own tests instead of deadlocking under load months later.
-The medicine row is the lock every stock command for that medicine meets
-first, so a sale and a hand-over that race for the last units take turns: the
-second one sees the new quantity and is refused (BR03). The race tests repeat
-this 20 times per scenario, and two of them hold the lock until both requests
-wait (`races.e2e-spec.ts`, RACE-01…05).
-
-**Safety nets below the code:**
-- `CHECK` constraints refuse a negative quantity, and a movement whose signs
-  do not match its type.
-- A trigger refuses edits to movements.
-- A unique index allows each movement to be reversed only once.
-- In the tests, `findLedgerMismatches()` runs after every e2e test (a global
-  `afterEach` in `test/e2e/ledger-check.ts`) and fails the test if any batch's
-  cached quantities differ from the sum of its movements (NFR-08).
-
-## 3.4 Data flow of one command
-
-Figure 3.9 follows an over-the-counter sale of three lines:
-
-1. The client sends the lines with a request ID it created for this
-   confirmation.
-2. The sales service checks `sale.create`.
-3. The ledger locks the three medicines in id order, then their eligible
-   batches in FEFO order.
-4. `FefoAllocator` splits each quantity across batches.
-5. The service reads the prices in force on the sale date from `PriceBook`.
-6. It writes the sale, its lines and one `SALE` movement per batch line.
-7. It stores the result under the request ID (`ProcessedRequest`), so a
-   repeated request returns the same receipt instead of selling twice (FR-23).
-
-With 1,000 medicines, 5,000 batches and 10,000 movements in the database,
-this takes a median of 66 ms on the server and 258 ms from the click on *Pay*
-to the receipt on screen (TC-29, run 83).
-
-{{diagram:sequence-diagrams.md@2a. Over-the-counter sale|Figure 3.9 — Sequence of an over-the-counter sale (UC07)}}
+We did not want to rely only on a note in a design document, because it is
+easy to forget in a new feature. So the ledger throws an error when code locks
+in the wrong order, and the mistake shows up straight away in the tests, not
+as a deadlock months later. Because a sale and a dispensing both lock the
+medicine first, the second one waits, sees the new quantity and is refused
+(BR03). Below the code there are extra checks: `CHECK` constraints refuse a
+negative quantity, a trigger refuses edits to movements, a unique index allows
+each movement to be reversed only once, and in the tests a global `afterEach`
+compares every batch with the sum of its movements (NFR-08).

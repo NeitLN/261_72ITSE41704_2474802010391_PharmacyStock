@@ -1,9 +1,9 @@
 # Libraries, licences, references and generated code
 
-Draft for the Final Report: the declaration of tools used (Appendix B), the
-library and licence list, the reference list in one citation style, and a
-statement of the code that was generated rather than written. Snapshot: `main`
-at `368ae91`, 23 November 2026. Versions are the ones actually installed: read
+This appendix lists the libraries we use with their licences, and the code
+that was generated rather than written by hand. The list was taken from
+`main` at `368ae91` (23/11/2026); later releases did not add a library. The
+versions are the ones actually installed: we read them
 from `src/backend/package-lock.json` and `src/frontend/package-lock.json`
 (the `version` of each `node_modules/<package>` entry), never from the `^`
 range in `package.json`. Each licence is the `license` field of
@@ -82,48 +82,17 @@ against an import in the source with `git grep`.
 | `oxlint` | 1.85.0 | MIT | `npm run lint` |
 | `typescript` | 6.0.3 | Apache-2.0 | `tsc -b` in `npm run build` |
 | `vite` | 8.3.0 | MIT | Dev server and production build |
-| `vitest` | 4.1.2 | MIT | `npm test` (`src/forms/numberRules.test.ts`) |
+| `vitest` | 4.1.2 | MIT | `npm test` (the web-client tests in `src/**/*.test.ts`) |
 
 ## 3 Licence summary
 
-Counted over every package in the two lockfiles whose files are installed on
-this machine (Windows, x64), reading the licence from the installed manifest:
-
-*Table — Licences of every installed package in the two lockfiles.*
-
-| Licence | Backend | Frontend | Both trees |
-|---|---|---|---|
-| MIT | 310 | 145 | 455 |
-| ISC | 19 | 2 | 21 |
-| BSD-3-Clause | 11 | 1 | 12 |
-| Apache-2.0 | 6 | 3 | 9 |
-| BSD-2-Clause | 3 | 0 | 3 |
-| MPL-2.0 | 2 | 2 | 4 |
-| OFL-1.1 | 0 | 1 | 1 |
-| BlueOak-1.0.0 | 1 | 0 | 1 |
-| 0BSD | 1 | 0 | 1 |
-| **Installed** | **353** | **154** | **507** |
-
-Each lockfile also lists 43 platform-specific entries that are not installed on
-Windows (the oxlint and rolldown native bindings for other systems, plus
-`fsevents`), 86 in total; they are not counted above. A package present in both
-applications is counted once in each column and twice in the last one.
-
-The direct dependencies (the four tables above, 42 rows) are MIT (36),
-Apache-2.0 (4: `reflect-metadata`, `rxjs`, and `typescript` in each app),
-BSD-3-Clause (1: `bcryptjs`) and OFL-1.1 (1: the Vietnamese font). The
-licences outside the MIT / Apache-2.0 / BSD / ISC / OFL group all come in
-through the build tools, and all are permissive:
-
-*Table — Packages under licences outside the MIT / Apache-2.0 / BSD / ISC / OFL group.*
-
-| Package | Licence | Where it comes from |
-|---|---|---|
-| `lightningcss`, `lightningcss-win32-x64-msvc` | MPL-2.0 | Vite's CSS pipeline |
-| `minimatch` | BlueOak-1.0.0 | `@nestjs/cli` |
-| `tslib` | 0BSD | NestJS, TypeORM and rxjs runtime helpers |
-
-No GPL, AGPL, SSPL or proprietary licence appears among the installed packages.
+The 42 direct dependencies in the tables above are MIT (36), Apache-2.0 (4),
+BSD-3-Clause (1, `bcryptjs`) and OFL-1.1 (1, the Vietnamese font). We also
+checked all 507 packages installed from the two lockfiles: almost all are MIT,
+ISC, BSD or Apache-2.0, and the few others (MPL-2.0 for `lightningcss`,
+BlueOak-1.0.0 for `minimatch`, 0BSD for `tslib`) come in through the build
+tools and are permissive too. No GPL, AGPL, SSPL or proprietary licence
+appears.
 
 ## 4 Generated and scaffolded code
 
@@ -148,6 +117,7 @@ tests use.
 | `1793100000000-StockTakeCounters.ts` | The people who counted or submitted a take (#215), back-filled from the existing counts, so an overwritten count still disqualifies the approver |
 | `1793200000000-DestructionRecords.ts` | The destruction record: quantity, date, method, witness, one row per DESTROY movement (FR-47) |
 | `1793300000000-UsernameUniqueLower.ts` | A unique index on `LOWER(username)`, so two accounts cannot differ only in case |
+| `1793400000000-ReviewHardening.ts` | From the final code review (`v1.0.1`): a token version per user so sign-out ends the session, one line per batch on a stock take, and indexes on the foreign keys that reports follow |
 
 The first file carries the generator's naming and the bulk `CREATE` output;
 the rest are short hand-written statements with explanatory comments, each

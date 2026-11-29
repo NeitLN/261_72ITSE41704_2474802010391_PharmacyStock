@@ -121,7 +121,7 @@ describes the work we did in this project.
 |---|---|---|---|---|
 | Võ Việt Tiến | A, team leader | 2474802010391 | Võ Việt Tiến | 30/11/2026 |
 | Bùi Duy Anh | B | 2474802010525 | Bùi Duy Anh | *to be filled by Duy Anh after reading the final count* |
-| Võ Hoàng Minh | C | 2474802010242 | Võ Hoàng Minh | *to be filled by Minh after reading the final count* |
+| Võ Hoàng Minh | C | 2474802010242 | Võ Hoàng Minh | 30/11/2026 |
 
 ![Figure C.1 — Handwritten signature of Bùi Duy Anh](figures/C01-signature-bui-duy-anh.png)
 

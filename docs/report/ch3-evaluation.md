@@ -28,7 +28,7 @@
   entries are tested automatically (UC13-10) but not yet by hand.
 - **One site, run locally,** with manual backups only.
 - **Informal domain check:** one pharmacist reviewed our decisions, DEC-09 and
-  DEC-10 were never confirmed, and TC-32 and TC-33 were not run.
+  DEC-10 were never confirmed, and TC-32 with outside users was not run.
 - **Simulated data** only. No defects are open at `v1.0.2`.
 
 ## 3.4.3 Comparison Between Theory and Practice

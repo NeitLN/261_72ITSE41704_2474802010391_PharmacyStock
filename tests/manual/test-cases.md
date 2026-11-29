@@ -53,7 +53,7 @@ verdict. Evidence files go in `evidence/`, named after the test case.
 | TC-30 | 8 | NFR-09 *(S)* | Backup and restore | `pg_dump`, restore into an empty database | Balances match | Tiến | Minh | — | Pass |
 | TC-31 | 9 | UC03–08 | End-to-end flow | Receive → prescription → dispense → bill → return → report | Every step and report consistent | Tiến | Minh | — | Pass |
 | TC-32 | 9 | NFR-03 | Two outside users perform tasks | One-page task sheet: 2-line receipt; 2-item dispensing | Each ≤ 5 minutes with at most one help request | Minh | Duy Anh | — | Not run |
-| TC-33 | 9 | NFR-10 | Fresh clone on another machine | Follow the README only | Runs with seed data within 30 minutes | Minh | Duy Anh | — | Not run |
+| TC-33 | 9 | NFR-10 | Fresh clone on another machine | Follow the README only | Runs with seed data within 30 minutes | Minh | Duy Anh | — | Pass |
 | TC-34 | 10 | Submission | Re-download files, open links | PDF, DOCX, repository link, run guide after upload | Files open; links accessible | Tiến | Minh | — | Not run |
 | TC-35 | 7 | UC07 / BR01–02 | Sale uses FEFO and skips expired batches | OTC medicine with an expired and two valid batches | Correct batches used | Duy Anh | Tiến | — | Pass |
 | TC-36 | 7 | UC07 / BR04 | Prescription and controlled medicine in a sale | Add a prescription-only and a controlled medicine to an OTC sale | Both refused (DEC-09) | Duy Anh | Tiến | — | Pass |

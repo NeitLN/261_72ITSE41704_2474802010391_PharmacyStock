@@ -24,7 +24,7 @@ what we finished; the strengths and weaknesses of the system itself are in
 | Could | BR06 unit conversion; report export | BR06 not built; report export built as CSV, plus printed receipts, return slips and hand-over records |
 | Requirements | 48 FR, 13 NFR, all traced | 48 FR, 13 NFR, traced FR → UC → code → test → status |
 | Releases | `v0.1` week 5, `v0.2` week 7, `v1.0` week 9 | `v0.1` one week late (20/10), `v0.2` on time (31/10), `v1.0` on 26/11, then `v1.0.1` and `v1.0.2` (26–27/11) |
-| Tests | 63 test cases, ≥ 45 run by someone other than the author | 65 test cases, 61 passed by a member other than the author; 131 unit, 673 end-to-end (12 skipped) and 45 web-client tests in CI |
+| Tests | 63 test cases, ≥ 45 run by someone other than the author | 65 test cases, 63 passed (61 of them by a member other than the author); 131 unit, 673 end-to-end (12 skipped) and 45 web-client tests in CI |
 | Quality targets | NFR-01, 02, 13 on a reference machine | Met easily: 22 ms, 71 ms and 258 ms against 1 s, 3 s and 2 s (TC-29) |
 
 ### Achievements and outcomes
@@ -67,7 +67,7 @@ Our process had limits too. In weeks 2–4 only Tiến committed, so week 5 had
 two weeks of work in it; from week 5 the review rotation fixed this. Nobody
 committed in week 9, so `v1.0` came after the planned freeze. The domain check
 was informal (one pharmacist, a relative of the team leader, and DEC-09 and
-DEC-10 never confirmed), TC-32 and TC-33 were not run, and the data is
+DEC-10 never confirmed), TC-32 with outside users was not run, and the data is
 simulated.
 
 ### Future work

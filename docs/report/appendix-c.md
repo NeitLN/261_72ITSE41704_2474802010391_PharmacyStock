@@ -29,7 +29,7 @@ Three details decide the totals. Merge commits are left out, so the counts
 describe authored work rather than integration. Members are counted by
 e-mail address, not by name: Duy Anh committed both as `Duy Anh` and as
 `Bùi Duy Anh` with the same address, and both count as his.
-The run count is every row of the final run log (128 runs).
+The run count is every row of the run log at that commit (128 runs; run 129, TC-33 on 28/11, was logged after the count).
 
 ## C.2 Counts per member
 

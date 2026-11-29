@@ -139,7 +139,7 @@ MANIFEST = [
           'docs/appendix-d-self-check.md.'),
     ('h', 2, 'Appendix E. Manual test cases'),
     ('p', 'Table E.1 lists the 65 manual test cases with the expected and the actual result. '
-          'Table E.2 is the log of all 128 runs. To keep the report short it shows only the '
+          'Table E.2 is the log of all 129 runs. To keep the report short it shows only the '
           'first sentence of what we saw in each run; the full text, the commands and the '
           'screenshots of every run are in tests/manual/runs.md and tests/manual/evidence/ '
           'in the repository.'),

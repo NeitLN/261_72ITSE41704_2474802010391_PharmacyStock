@@ -32,31 +32,35 @@ stock.
 
 ## 3.y.2 Results
 
-*Table T.1 — Manual test cases by result on 26/11/2026.*
+*Table T.1 — Manual test cases by result on 30/11/2026.*
 
 | Result | Cases |
 |---|---|
-| Pass | 62 |
+| Pass | 63 |
 | Fail | 0 |
-| Not run yet | 3 |
+| Not run yet | 2 |
 | **Total** | **65** |
 
-The three cases not run are TC-32 (two outside users), TC-33 (a fresh clone on
-another computer) and TC-34 (the submission check, done after the upload). We
-could not organise the outside users or a second computer before the content
-lock, so we report them as not run instead of replacing them with a run inside
-the team. One outside person tried the TC-32 task sheet on 04/11 as a
+The two cases not run are TC-32 (two outside users) and TC-34 (the submission
+check, done after the upload). We could not organise the outside users before
+the content lock, so we report TC-32 as not run instead of replacing it with a
+run inside the team. TC-33 passed on 28/11: Minh cloned `main` on his
+own Windows PC, started the database in Docker and followed the run guide; the
+application was running with the seed data in about 5–10 minutes, and signing
+in with all three roles, a goods receipt, a dispensing and a sale all worked
+(run 129). Minh wrote this case and the run guide himself, so it is also a
+run by the author. One outside person tried the TC-32 task sheet on 04/11 as a
 rehearsal, but no times were kept, so it does not count as a result.
 
-61 of the 62 passing cases passed in a run by a member who did not build the
-feature. **TC-27** (sending the same dispensing twice with one request ID) was
-only run by its author, Duy Anh (run 107). Its planned runner, Tiến, was busy
+61 of the 63 passing cases passed in a run by a member who did not build the
+feature; TC-33 (above) and **TC-27** (sending the same dispensing twice with one request ID) were
+only run by their authors. TC-27 was run by Duy Anh (run 107). Its planned runner, Tiến, was busy
 with the final regression, and the case can only be run through the API,
 because no screen can send the same request ID twice on purpose. We accepted
 this self-test because the result is checked from the database (one dispense
 line, one `DISPENSE` movement, batch 372 → 370), the API transcript is kept,
 and the same scenario is the automated test UC06-09 that runs on every pull
-request. In total we recorded 128 runs: 125 passed and 3 failed, and every
+request. In total we recorded 129 runs: 126 passed and 3 failed, and every
 failure led to a defect that we fixed and re-ran (Table T.2). The full case
 table and run log are in Appendix E.
 
@@ -126,7 +130,7 @@ but we did not re-run the manual cases on them before the content lock.
 ## 3.y.5 What testing could not show
 
 No pharmacy staff have used the system, and TC-32 with outside users was not
-run. TC-29 measures speed on one machine, not many users at once (apart from
+run. TC-33 shows that the system runs on a second computer, but only one. TC-29 measures speed on one machine, not many users at once (apart from
 the races). Long end-to-end runs on one Windows machine sometimes crashed
 inside Node.js ("Worker exited unexpectedly"); CI on Linux never did, so we
 record the CI result (`tests/README.md`).

@@ -31,6 +31,8 @@ real shortage. After submission, a manager who did not count or
 submit approves it. Only then does the system post one `ADJUSTMENT` movement
 per line with a difference, in one transaction.
 
+*Table — Inputs and outputs of a stock take (UC09).*
+
 | Input | Output |
 |---|---|
 | Medicines to count; per line the counted quantity and, if it differs, a reason | Stock take `ST-YYYYMMDD-NNNN` with its lines; on approval the adjustments and the new sellable quantities |
@@ -69,6 +71,8 @@ as sellable, so they cannot hide a shortage (DEC-08, TC-63). The manager
 acknowledges an alert; acknowledging records who and when, but the alert
 stays open until the stock recovers.
 
+*Table — Inputs and outputs of the stock-level alerts (UC10).*
+
 | Input | Output |
 |---|---|
 | Any stock change; the medicine's reorder level and monitoring switch | Alerts list, out-of-stock first; acknowledgement with user and time |
@@ -94,6 +98,8 @@ hold or mark it recalled; FEFO then skips it when dispensing or selling
 (TC-60). Per batch, the alert evaluator raises *Expiring soon* and *Expired*
 alerts alongside the stock-level ones.
 
+*Table — Inputs and outputs of expiry, batch status and write-off (UC11).*
+
 | Input | Output |
 |---|---|
 | Batch, new status or write-off, and a reason | The batch's new status or a `WRITE_OFF` movement; expiry alerts |
@@ -118,6 +124,8 @@ that opening plus movements equals closing; a mismatch is shown and logged
 instead of being hidden. Opening a row lists the movements behind it with
 their source documents. The figures were checked by hand against a
 two-month seeded history (TC-23, with a spreadsheet in the evidence).
+
+*Table — Inputs and outputs of the stock movement report (UC12).*
 
 | Input | Output |
 |---|---|
@@ -183,6 +191,8 @@ checks its permission first; TC-53 tries all three roles on every one of the
 routes behind sign-in (77 at run 91, 81 since `v1.0.2`, all checked in CI)
 and checks that only the permitted calls succeed.
 
+*Table — Inputs and outputs of sign-in and sign-out (UC16).*
+
 | Input | Output |
 |---|---|
 | Username and password | Token, expiry and the user's permissions; the role's menu |
@@ -221,6 +231,8 @@ with `user.manage` is refused (`LAST_USER_MANAGER`). That covers locking
 yourself, demoting yourself, and removing the permission from a role. The
 rows of every user manager are locked first, so two managers locking each
 other at the same moment cannot both succeed (UC15-11).
+
+*Table — Inputs and outputs of users and roles (UC15).*
 
 | Input | Output |
 |---|---|

@@ -13,7 +13,11 @@ Instructor: Dr. Nguyen Tri Hai.
 
 > **Status: week 10, final.** `v1.0` was tagged on 26/11/2026, then `v1.0.1`
 > and `v1.0.2` after the code and screen reviews. All sixteen use cases (13 Must, 3 Should) are
-> built; the Final Report is due 30/11. See [Current status](#current-status).
+> built; the Final Report was finished on 30/11. See [Current status](#current-status).
+
+**Demo video:** [LotOrder demo on Google Drive](https://drive.google.com/file/d/107r1xryjsGNRGdQ8rWcQHZ_QgjN4JNrw/view?usp=sharing) ·
+**Run guide:** [`docs/run-guide.md`](docs/run-guide.md) ·
+**Sample accounts:** [below](#sample-accounts)
 
 ## Weekly progress
 
@@ -204,7 +208,15 @@ cd src/frontend && npm run dev
 ## Sample accounts
 
 `npm run seed` (in `src/backend`) applies the migrations and creates one
-account per role: `manager`, `pharmacist` and `cashier`.
+account per role:
+
+| Username | Password | Role | Starts on |
+|---|---|---|---|
+| `manager` | `Pharmacy@2026` | Manager | Overview |
+| `pharmacist` | `Pharmacy@2026` | Pharmacist | Prescriptions & dispensing |
+| `cashier` | `Pharmacy@2026` | Cashier | Sales & returns |
+
+The password is the default `SEED_PASSWORD` from `.env.example` (see below).
 
 On a database without medicines it also writes a simulated demo data set:
 60 medicines with prices, 10 suppliers, 12 patients, 7 prescribers and 120
@@ -316,14 +328,15 @@ tests/         manual test cases and test evidence
 
 ## Current status
 
-**Week 10 (26/11/2026).** Every use case of Proposal v1.1 is on `main`: the
+**Week 10 (updated 30/11/2026).** Every use case of Proposal v1.1 is on `main`: the
 thirteen Must use cases (UC01–UC12, UC16) and the three Should ones (UC13
 prices, UC14 customers and prescribers, UC15 users and roles), with
 quarantine assessment and destruction records (FR-46, FR-47). 47 of the 48
 functional requirements are built; FR-42 (pack units, *Could*) was cut as
-planned. Manual testing: 128 runs in [`tests/manual/runs.md`](tests/manual/runs.md);
-of the 65 test cases 62 pass and 3 are not run (TC-32 needs outside users,
-TC-33 another machine, TC-34 the final submission). The final regression of
+planned. Manual testing: 129 runs in [`tests/manual/runs.md`](tests/manual/runs.md);
+of the 65 test cases 63 pass and 2 are not run (TC-32 needs outside users,
+TC-34 the final submission). TC-33, a fresh clone on another machine that
+follows the run guide, passed on 28/11 (run 129). The final regression of
 pack R passed on `v1.0`. CI runs the migrations, the seed and every test on
 each pull request: 131 unit, 673 end-to-end (12 skipped) and 45 web-client tests on `v1.0.2`.
 
@@ -348,7 +361,7 @@ Targets are those expected of a three-person team
 | Domain classes | 16–22 | 25 | 28 domain entities (29 entity classes) |
 | User roles | 3+ | 3 | Sign-in with a password; checked in services; menu by role |
 | Business rules beyond CRUD | 6+ | 8 Must + 2 Should + 1 Could | 10: every rule except BR06 (Could) |
-| Documented test cases | 20+ | 63 | 65 cases, 62 passing, 128 manual runs |
+| Documented test cases | 20+ | 63 | 65 cases, 63 passing, 129 manual runs |
 
 Business decisions DEC-01 to DEC-10 are settled in the Proposal and recorded in
 [`docs/requirements/business-decisions.md`](docs/requirements/business-decisions.md).

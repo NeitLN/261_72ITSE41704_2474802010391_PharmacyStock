@@ -13,31 +13,11 @@ Instructor: Dr. Nguyen Tri Hai.
 
 > **Status: week 10, final.** `v1.0` was tagged on 26/11/2026, then `v1.0.1`
 > and `v1.0.2` after the code and screen reviews. All sixteen use cases (13 Must, 3 Should) are
-> built; the Final Report is due 30/11. See [Current status](#current-status).
+> built; the Final Report was finished on 30/11. See [Current status](#current-status).
 
-## Weekly progress
-
-Each week has a report for the lecturer — planned versus delivered, links to
-the evidence, and what each member did: [`docs/progress/`](docs/progress/README.md).
-Weeks 1–4 were written on 12/10/2026 from the existing evidence and say so.
-
-| Week | Dates | Milestone | Status | Evidence | Report |
-|---|---|---|---|---|---|
-| 1 | 14/09–20/09 | Team and topic registration | Delivered (form) | #1 | [week 1](docs/progress/week-01.md) |
-| 2 | 21/09–27/09 | Requirements | Partly delivered | `561af37`…`afbd3d9`, #91, #92 | [week 2](docs/progress/week-02.md) |
-| 3 | 28/09–04/10 | **Project Proposal (20%)** | Delivered 04/10 | #19–#21 | [week 3](docs/progress/week-03.md) |
-| 4 | 05/10–11/10 | Design and foundations | Not delivered in week 4; Proposal v1.1 resubmitted 11/10 | [receipt](docs/evidence/proposal-resubmission-receipt-2026-10-11.png) | [week 4](docs/progress/week-04.md) |
-| 5 | 12/10–18/10 | Release `v0.1` | Flow and CI on `main`; tagged 20/10, late (#45) | #93–#102, #98, #107–#120 | [week 5](docs/progress/week-05.md) |
-| 6 | 19/10–25/10 | Test-case table with real runs | Delivered: UC04, UC07, UC09, UC10; 30 runs | #121–#148 | [week 6](docs/progress/week-06.md) |
-| 7 | 26/10–01/11 | Release `v0.2`, Must-core gate, Appendix D | Delivered: UC08, UC11, UC12; Must-core gate passed (#233); `v0.2` tagged 31/10; Appendix D 8.0 / 10 (#243) | #155–#247 | [week 7](docs/progress/week-07.md) |
-| 8 | 02/11–08/11 | Hardening, updated design | Delivered: the four Should items (FR-46/47 #235, UC14 #247, UC15 #236, UC13 #259); regression on `b807fd7` | #248–#286 | [week 8](docs/progress/week-08.md) |
-| 9 | 09/11–15/11 | Release `v1.0`, draft report | Report chapters drafted; `v1.0` tagged late, on 26/11 | `docs/report/` | [week 9](docs/progress/week-09.md) |
-| 10 | 16/11–22/11 | **Final Report (80%)** | Final regression (all 16 pass), `v1.0` and `v1.0.1`, report built | runs 108–128 | [week 10](docs/progress/week-10.md) |
-
-Live task status: [progress dashboard](https://neitln.github.io/261_72ITSE41704_2474802010391_PharmacyStock/project-dashboard/) ·
-[project board](https://github.com/users/NeitLN/projects/1) ·
-[milestones](https://github.com/NeitLN/261_72ITSE41704_2474802010391_PharmacyStock/milestones?direction=asc&sort=due_date) ·
-[pull requests](https://github.com/NeitLN/261_72ITSE41704_2474802010391_PharmacyStock/pulls?q=is%3Apr).
+**Demo video:** [LotOrder demo on Google Drive](https://drive.google.com/file/d/107r1xryjsGNRGdQ8rWcQHZ_QgjN4JNrw/view?usp=sharing) ·
+**Run guide:** [`docs/run-guide.md`](docs/run-guide.md) ·
+**Sample accounts:** [below](#sample-accounts)
 
 ## Team
 
@@ -48,7 +28,9 @@ Live task status: [progress dashboard](https://neitln.github.io/261_72ITSE41704_
 | 2474802010242 | Võ Hoàng Minh | Stock take, alerts, expiry and batch status, stock movement report, sign-in and access control; test coordination, packaging and run guide | C |
 
 Each member owns a complete slice: UI → business logic → data access → tests →
-documentation. Review rule: Tiến's work is reviewed by Minh, Duy Anh's by Tiến, Minh's by Duy Anh.
+documentation. Every pull request needs one approval from a member who is not the author. By
+default Minh reviews Tiến's work, Tiến reviews Duy Anh's and Duy Anh reviews Minh's
+([`CONTRIBUTING.md`](CONTRIBUTING.md)).
 
 ## Technology stack
 
@@ -60,7 +42,7 @@ documentation. Review rule: Tiến's work is reviewed by Minh, Duy Anh's by Ti�
 | Testing | Vitest + Supertest (unit and API e2e), manual test cases in `tests/` |
 | Tooling | oxlint, Prettier, GitHub Actions |
 
-TypeScript is used end to end so the same types describe the API on both sides.
+TypeScript is used on both the client and the server.
 
 ## Architecture
 
@@ -108,9 +90,9 @@ table with owners and tests in
 | BR01 | FEFO — dispense from the batch that expires first among those available |
 | BR02 | An expired batch can never be dispensed |
 | BR03 | Stock on hand can never go negative |
-| BR04 | A controlled medicine requires a valid prescription reference |
+| BR04 | Prescription-only and controlled medicines are issued only against a verified prescription; the counter sells OTC medicines only |
 | BR05 | Every stock change is recorded; corrections post a compensating movement rather than editing history |
-| BR06 | Quantities in a non-base unit are converted explicitly before any stock arithmetic _(Could — out of scope unless time allows)_ |
+| BR06 | Pack-unit conversion _(Could, not built: quantities are entered in base units and a fractional quantity is refused)_ |
 | BR07 | A prescription cannot be dispensed beyond the quantity prescribed |
 | BR08 | A stock take is approved by someone other than the person who counted |
 | BR09 | Prices are effective-dated; a price change never revalues a past sale |
@@ -120,7 +102,8 @@ table with owners and tests in
 ## Prerequisites
 
 - Git
-- Node.js 22.12 or newer, 24 recommended (developed on 24.12.0; Vite needs 20.19+ or 22.12+)
+- Node.js 24 (CI uses 24). Use 24.15 or newer to avoid npm `EBADENGINE` warnings
+  from the build tools, which declare `^22.22.3 || ^24.15.0`
 - npm 10 or newer
 - PostgreSQL 18, either installed locally or via the provided `docker-compose.yml` (needs Docker Desktop running)
 
@@ -128,6 +111,10 @@ For a first install on a new computer, with what you should see after each step
 and what to do when a step fails, follow [`docs/run-guide.md`](docs/run-guide.md).
 
 ## Getting started
+
+The commands below are for Git Bash on Windows or a terminal on macOS/Linux.
+In Windows PowerShell 5, `&&` does not work: run each `cd` and `npm` on its own line.
+Start Docker Desktop first if you use the Docker database.
 
 ### 1. Clone and install
 
@@ -141,10 +128,11 @@ cd src/frontend && npm install && cd ../..
 
 ### 2. Start the database
 
-With Docker (listens on host port **5433**):
+With Docker (listens on host port **5433**). `--wait` returns when the
+database is healthy:
 
 ```bash
-docker compose up -d
+docker compose up -d --wait
 ```
 
 Or use a PostgreSQL server you already have, and create the database:
@@ -191,7 +179,7 @@ defaults and needs no change for local work.
 
 ### 5. Run
 
-Two terminals:
+Open two terminals in the repository folder:
 
 ```bash
 # Terminal 1 — API on http://localhost:3000
@@ -204,7 +192,15 @@ cd src/frontend && npm run dev
 ## Sample accounts
 
 `npm run seed` (in `src/backend`) applies the migrations and creates one
-account per role: `manager`, `pharmacist` and `cashier`.
+account per role:
+
+| Username | Password | Role | Starts on |
+|---|---|---|---|
+| `manager` | `Pharmacy@2026` | Manager | Overview |
+| `pharmacist` | `Pharmacy@2026` | Pharmacist | Prescriptions & dispensing |
+| `cashier` | `Pharmacy@2026` | Cashier | Sales & returns |
+
+The password is the default `SEED_PASSWORD` from `.env.example` (see below).
 
 On a database without medicines it also writes a simulated demo data set:
 60 medicines with prices, 10 suppliers, 12 patients, 7 prescribers and 120
@@ -236,7 +232,7 @@ Run from `src/backend` or `src/frontend`:
 
 | Command | Backend | Frontend |
 |---|---|---|
-| `npm run dev` / `npm run start:dev` | starts API in watch mode | starts Vite dev server |
+| Start in watch mode | `npm run start:dev` | `npm run dev` |
 | `npm run build` | compiles to `dist/` | builds to `dist/` |
 | `npm run lint` | oxlint | oxlint |
 | `npm test` | Vitest unit tests | Vitest unit tests |
@@ -278,16 +274,16 @@ docker compose exec -T postgres pg_dump -U pharmacy_app -d pharmacy_stock -Fc > 
 docker compose exec -T postgres createdb -U pharmacy_app pharmacy_stock_restore
 docker compose exec -T postgres pg_restore -U pharmacy_app -d pharmacy_stock_restore --no-owner < pharmacy_stock.dump
 
-# 3. Compare: the two lines must be identical
+# 3. Compare the two lines
 cd src/backend
 DB_NAME=pharmacy_stock npm run balances
 DB_NAME=pharmacy_stock_restore npm run balances
 ```
 
-`balances` prints the number of batches and stock movements with a hash of
-every batch's sellable, quarantine and pending-destruction quantities and of
-the whole movement history, so identical lines mean identical balances
-(NFR-09). To go back to a backup, restore it the same way into an empty
+`balances` prints, after the database name, the number of batches, a hash of
+every batch's sellable, quarantine and pending-destruction quantities, the
+number of stock movements and a hash of their IDs. The database names differ;
+the other four values must match (NFR-09). To go back to a backup, restore it the same way into an empty
 `pharmacy_stock` and start the backend. Keep `.dump` files out of the
 repository: they hold real data.
 
@@ -316,16 +312,18 @@ tests/         manual test cases and test evidence
 
 ## Current status
 
-**Week 10 (26/11/2026).** Every use case of Proposal v1.1 is on `main`: the
+**Week 10 (updated 30/11/2026).** Every use case of Proposal v1.1 is on `main`: the
 thirteen Must use cases (UC01–UC12, UC16) and the three Should ones (UC13
 prices, UC14 customers and prescribers, UC15 users and roles), with
 quarantine assessment and destruction records (FR-46, FR-47). 47 of the 48
 functional requirements are built; FR-42 (pack units, *Could*) was cut as
-planned. Manual testing: 128 runs in [`tests/manual/runs.md`](tests/manual/runs.md);
-of the 65 test cases 62 pass and 3 are not run (TC-32 needs outside users,
-TC-33 another machine, TC-34 the final submission). The final regression of
+planned. Manual testing: 129 runs in [`tests/manual/runs.md`](tests/manual/runs.md);
+of the 65 test cases 63 pass and 2 are not run (TC-32 needs outside users,
+TC-34 the final submission). TC-33, a fresh clone on another machine that
+follows the run guide, passed on 28/11 (run 129). The final regression of
 pack R passed on `v1.0`. CI runs the migrations, the seed and every test on
-each pull request: 131 unit, 673 end-to-end (12 skipped) and 45 web-client tests on `v1.0.2`.
+each pull request. On `v1.0.2`, 131 backend unit tests and 45 web-client tests pass, and of
+685 API end-to-end tests 673 pass and 12 are skipped.
 
 `v1.0.1` holds the fixes from the final code review: sign-out and password
 resets end old sessions at once, repeated wrong passwords are throttled, price
@@ -348,10 +346,34 @@ Targets are those expected of a three-person team
 | Domain classes | 16–22 | 25 | 28 domain entities (29 entity classes) |
 | User roles | 3+ | 3 | Sign-in with a password; checked in services; menu by role |
 | Business rules beyond CRUD | 6+ | 8 Must + 2 Should + 1 Could | 10: every rule except BR06 (Could) |
-| Documented test cases | 20+ | 63 | 65 cases, 62 passing, 128 manual runs |
+| Documented test cases | 20+ | 63 | 65 cases, 63 passing, 129 manual runs |
 
 Business decisions DEC-01 to DEC-10 are settled in the Proposal and recorded in
 [`docs/requirements/business-decisions.md`](docs/requirements/business-decisions.md).
+
+## Weekly progress
+
+Each week has a report for the lecturer — planned versus delivered, links to
+the evidence, and what each member did: [`docs/progress/`](docs/progress/README.md).
+Weeks 1–4 were written on 12/10/2026 from the existing evidence and say so.
+
+| Week | Dates | Milestone | Status | Evidence | Report |
+|---|---|---|---|---|---|
+| 1 | 14/09–20/09 | Team and topic registration | Delivered (form) | #1 | [week 1](docs/progress/week-01.md) |
+| 2 | 21/09–27/09 | Requirements | Partly delivered | `561af37`…`afbd3d9`, #91, #92 | [week 2](docs/progress/week-02.md) |
+| 3 | 28/09–04/10 | **Project Proposal (20%)** | Delivered 04/10 | #19–#21 | [week 3](docs/progress/week-03.md) |
+| 4 | 05/10–11/10 | Design and foundations | Not delivered in week 4; Proposal v1.1 resubmitted 11/10 | [receipt](docs/evidence/proposal-resubmission-receipt-2026-10-11.png) | [week 4](docs/progress/week-04.md) |
+| 5 | 12/10–18/10 | Release `v0.1` | Flow and CI on `main`; tagged 20/10, late (#45) | #93–#102, #98, #107–#120 | [week 5](docs/progress/week-05.md) |
+| 6 | 19/10–25/10 | Test-case table with real runs | Delivered: UC04, UC07, UC09, UC10; 30 runs | #121–#148 | [week 6](docs/progress/week-06.md) |
+| 7 | 26/10–01/11 | Release `v0.2`, Must-core gate, Appendix D | Delivered: UC08, UC11, UC12; Must-core gate passed (#233); `v0.2` tagged 31/10; Appendix D 8.0 / 10 (#243) | #155–#247 | [week 7](docs/progress/week-07.md) |
+| 8 | 02/11–08/11 | Hardening, updated design | Delivered: the four Should items (FR-46/47 #235, UC14 #247, UC15 #236, UC13 #259); regression on `b807fd7` | #248–#286 | [week 8](docs/progress/week-08.md) |
+| 9 | 09/11–15/11 | Release `v1.0`, draft report | Report chapters drafted; `v1.0` tagged late, on 26/11 | `docs/report/` | [week 9](docs/progress/week-09.md) |
+| 10 | 16/11–22/11 | **Final Report (80%)** | Final regression (all 16 pass), `v1.0` and `v1.0.1`, report built | runs 108–128 | [week 10](docs/progress/week-10.md) |
+
+Live task status: [progress dashboard](https://neitln.github.io/261_72ITSE41704_2474802010391_PharmacyStock/project-dashboard/) ·
+[project board](https://github.com/users/NeitLN/projects/1) ·
+[milestones](https://github.com/NeitLN/261_72ITSE41704_2474802010391_PharmacyStock/milestones?direction=asc&sort=due_date) ·
+[pull requests](https://github.com/NeitLN/261_72ITSE41704_2474802010391_PharmacyStock/pulls?q=is%3Apr).
 
 ## Task tracking
 

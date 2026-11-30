@@ -15,7 +15,7 @@ sign-in**. The two installs took most of it.
 | Tool | Version | Check with |
 |---|---|---|
 | Git | any recent | `git --version` |
-| Node.js | 22.12 or newer, 24 recommended (20.19+ also works; older 20.x fails at `npm run dev`) | `node --version` |
+| Node.js | 24 (CI uses 24); 24.15 or newer avoids npm `EBADENGINE` warnings from the build tools, which declare `^22.22.3 \|\| ^24.15.0` | `node --version` |
 | npm | 10 or newer (comes with Node) | `npm --version` |
 | Docker Desktop, running | any recent | `docker info` prints a server version |
 | A browser | Chrome, Edge or Firefox | — |

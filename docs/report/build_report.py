@@ -127,18 +127,26 @@ MANIFEST = [
 
     ('chapter', 'A', 'APPENDICES'),
     ('h', 2, 'Appendix A. Proposal feedback and the actions taken'),
-    ('file', 'proposal-feedback.md', None, 3, {}),
+    ('file', 'proposal-feedback.md', None, 3, {'table_font': 9.5}),
     ('h', 2, 'Appendix B. Declaration of AI-tool use'),
     ('todo', 'Appendix B is written by Võ Việt Tiến.'),
     ('h', 2, 'Appendix C. Individual contribution table'),
-    ('file', 'appendix-c.md', None, 3, {}),
-    ('h', 2, 'Appendix D. Rubric self-check'),
-    ('file', '../appendix-d-self-check.md', None, 3, {}),
+    ('file', 'appendix-c.md', None, 3, {'table_font': 9.5}),
+    ('h', 2, 'Appendix D. Week 7 rubric self-check'),
+    ('p', 'We scored the project against the Final Report rubric at the week 7 '
+          'checkpoint (v0.2, 31/10/2026). As the Course Guidelines ask, the '
+          'self-check is kept in the repository and not submitted: '
+          'docs/appendix-d-self-check.md.'),
     ('h', 2, 'Appendix E. Manual test cases'),
-    ('file', '../../tests/manual/test-cases.md', None, 3, {'tables_only': 1, 'caption': 'Table — Manual test cases and their latest result.'}),
-    ('file', '../../tests/manual/runs.md', None, 3, {'tables_only': 1, 'caption': 'Table — The run log: every manual test run with its commit, actual result and verdict.'}),
+    ('p', 'Table E.1 lists the 65 manual test cases with the expected and the actual result. '
+          'Table E.2 is the log of all 129 runs. To keep the report short it shows only the '
+          'first sentence of what we saw in each run; the full text, the commands and the '
+          'screenshots of every run are in tests/manual/runs.md and tests/manual/evidence/ '
+          'in the repository.'),
+    ('file', '../../tests/manual/test-cases.md', None, 3, {'tables_only': 1, 'caption': 'Table — Manual test cases and their latest result.', 'widths': [1.1, 0.8, 1.2, 2.2, 2.8, 2.5, 2.5, 1.0, 1.0, 1.0, 0.9]}),
+    ('file', '../../tests/manual/runs.md', None, 3, {'tables_only': 1, 'caption': 'Table — The run log: every manual test run with its commit, actual result and verdict.', 'widths': [0.8, 1.6, 1.2, 1.3, 1.4, 7.8, 1.1, 1.4]}),
     ('h', 2, 'Appendix F. Libraries, licences and generated code'),
-    ('file', 'references.md', None, 3, {'skip': ('References', 'Use of AI tools')}),
+    ('file', 'references.md', None, 3, {'skip': ('References', 'Use of AI tools'), 'table_font': 9}),
 
     ('references',),
 ]
@@ -187,7 +195,88 @@ REFS = Refs()
 
 # ------------------------------------------------------------ markdown parse
 def read(path):
-    return (REPORT / path).resolve().read_text(encoding='utf-8')
+    text = (REPORT / path).resolve().read_text(encoding='utf-8')
+    if path.replace('\\', '/').endswith('tests/manual/test-cases.md'):
+        text = with_actual_results(text)
+    if path.replace('\\', '/').endswith('tests/manual/runs.md'):
+        text = short_run_log(text)
+    return text
+
+
+def short_run_log(text):
+    """The printed run log keeps every run (number, date, case, runner, commit,
+    verdict, defect) but only the first sentence of what was seen; the full
+    text of each run stays in tests/manual/runs.md."""
+    out = []
+    for ln in text.splitlines():
+        if ln.startswith('| Run |'):
+            out.append('| Run | Date | TC | Runner | Commit | What we saw (first sentence) | Verdict | Defect |')
+            continue
+        if re.match(r'^\|[-| ]+\|$', ln) and out and out[-1].startswith('| Run |'):
+            out.append('|---|---|---|---|---|---|---|---|')
+            continue
+        if re.match(r'^\| \d+ \|', ln):
+            c = [x.strip() for x in ln.strip().strip('|').split('|')]
+            seen = re.sub(r'`', '', c[5])
+            sentences = re.split(r'(?<=[.;!?])\s+(?=[A-Z(])', seen)
+            first = sentences[0]
+            # skip a lead-in like "First run." or "Re-run after #216." to the first real observation
+            while len(sentences) > 1 and len(first.split()) < 9 and re.match(r'^(First|Re-?run|Second|Third|Same|Run|Repeat)', first):
+                sentences = sentences[1:]
+                first = sentences[0]
+            words = first.split()
+            if len(words) > 22:
+                first = ' '.join(words[:22]) + ' …'
+            runner = re.sub(r'\s*\(.*?\)', '', c[3])
+            bugs = ', '.join(dict.fromkeys(re.findall(r'#\d+', c[7] if len(c) > 7 else ''))) or '-'
+            out.append(f'| {c[0]} | {c[1]} | {c[2]} | {runner} | {c[4]} | {first} | {c[6]} | {bugs} |')
+            continue
+        out.append(ln)
+    return '\n'.join(out)
+
+
+def with_actual_results(text):
+    """Adds an 'Actual result' column to the test-case table, read from the run log,
+    so expected and actual results sit in one table (Guidelines §6.3)."""
+    runs_md = (REPORT / '../../tests/manual/runs.md').resolve().read_text(encoding='utf-8')
+    runs = {}
+    for ln in runs_md.splitlines():
+        if not re.match(r'^\| \d+ \|', ln):
+            continue
+        c = [x.strip() for x in ln.strip().strip('|').split('|')]
+        for tc in re.findall(r'TC-\d+', c[2]):
+            runs.setdefault(tc, []).append((int(c[0]), c[6], c[7] if len(c) > 7 else '', c[3].split('(')[0].strip()))
+
+    def actual(tc, author=''):
+        rs = runs.get(tc)
+        if not rs:
+            return 'Not run'
+        fails = [r for r in rs if r[1].lower().startswith('fail')]
+        passes = [r for r in rs if r[1].lower().startswith('pass')]
+        bugs = sorted(set(b for r in fails for b in re.findall(r'#\d+', r[2])))
+        parts = []
+        if fails:
+            parts.append('Failed in run' + ('s ' if len(fails) > 1 else ' ')
+                         + ', '.join(str(r[0]) for r in fails) + (f' ({", ".join(bugs)})' if bugs else ''))
+        if passes:
+            last = max(passes)
+            others = [r for r in passes if r[3] and r[3].split()[0] not in author]
+            parts.append(('then as expected' if fails else 'As expected') + f' (run {last[0]})'
+                         + ('' if others else ', run by the author'))
+        return '; '.join(parts) or 'See run log'
+
+    out = []
+    for ln in text.splitlines():
+        if ln.startswith('| ID |') and 'Expected result' in ln:
+            ln = ln.replace('| Expected result |', '| Expected result | Actual result |')
+        elif re.match(r'^\|[-| ]+\|$', ln) and out and 'Actual result' in out[-1]:
+            ln = ln + '---|'
+        elif re.match(r'^\| TC-\d+ ', ln):
+            c = [x.strip() for x in ln.strip().strip('|').split('|')]
+            c.insert(6, actual(c[0], c[6]))
+            ln = '| ' + ' | '.join(c) + ' |'
+        out.append(ln)
+    return '\n'.join(out)
 
 
 def heading_level(line):
@@ -417,7 +506,7 @@ def set_table_borders(table):
     tblPr.append(borders)
 
 
-INLINE_RE = re.compile(r'(\*\*[^*]+\*\*|`[^`]+`|\*[^*\s][^*]*\*|_[^_\s][^_]*_|\[[^\]]+\]\([^)]+\))')
+INLINE_RE = re.compile(r'(\*\*[^*]+\*\*|`[^`]+`|\*[^*\s][^*]*\*|(?<!\w)_[^_\s][^_]*_(?!\w)|\[[^\]]+\]\([^)]+\))')
 
 
 class Writer:
@@ -448,6 +537,7 @@ class Writer:
             lvl = OxmlElement('w:outlineLvl')
             lvl.set(qn('w:val'), '4')
             s.element.get_or_add_pPr().append(lvl)
+        self.proposal_styles()
         if 'Code Block' not in names:
             s = st.add_style('Code Block', WD_STYLE_TYPE.PARAGRAPH)
             s.base_style = st['Normal']
@@ -456,6 +546,115 @@ class Writer:
             s.paragraph_format.space_after = Pt(0)
             s.paragraph_format.space_before = Pt(0)
             s.paragraph_format.line_spacing = 1.0
+
+    def proposal_styles(self):
+        """The text format of our Proposal: Times New Roman 13 pt, line spacing 1.3,
+        4 pt after a paragraph; Times New Roman headings (chapter 14 pt centred)."""
+        st = self.doc.styles
+
+        def tnr(style, size=None, bold=None):
+            f = style.font
+            f.name = 'Times New Roman'
+            rpr = style.element.get_or_add_rPr()
+            fonts = rpr.find(qn('w:rFonts'))
+            if fonts is None:
+                fonts = OxmlElement('w:rFonts')
+                rpr.insert(0, fonts)
+            for k in ('w:ascii', 'w:hAnsi', 'w:eastAsia', 'w:cs'):
+                fonts.set(qn(k), 'Times New Roman')
+            for k in ('w:asciiTheme', 'w:hAnsiTheme', 'w:eastAsiaTheme', 'w:cstheme'):
+                if fonts.get(qn(k)) is not None:
+                    del fonts.attrib[qn(k)]
+            if size:
+                f.size = Pt(size)
+            if bold is not None:
+                f.bold = bold
+            f.color.rgb = RGBColor(0, 0, 0)
+
+        normal = st['Normal']
+        tnr(normal, 13)
+        pf = normal.paragraph_format
+        pf.space_before = Pt(0)
+        pf.space_after = Pt(4)
+        pf.line_spacing = 1.3
+        # the document default (used by tables and text boxes) as well
+        defaults = self.doc.styles.element.find(qn('w:docDefaults'))
+        if defaults is not None:
+            for fonts in defaults.iter(qn('w:rFonts')):
+                for k in ('w:asciiTheme', 'w:hAnsiTheme', 'w:eastAsiaTheme', 'w:cstheme'):
+                    if fonts.get(qn(k)) is not None:
+                        del fonts.attrib[qn(k)]
+                for k in ('w:ascii', 'w:hAnsi', 'w:eastAsia', 'w:cs'):
+                    fonts.set(qn(k), 'Times New Roman')
+        for name, size in (('Heading 1', 14), ('Heading 2', 13), ('Heading 3', 13), ('Heading 4', 13), ('Heading 5', 13)):
+            if name in [x.name for x in st]:
+                h = st[name]
+                tnr(h, size, True)
+                h.paragraph_format.space_before = Pt(8 if name != 'Heading 1' else 0)
+                h.paragraph_format.space_after = Pt(4 if name != 'Heading 1' else 12)
+                h.paragraph_format.line_spacing = 1.3
+                if name == 'Heading 1':
+                    h.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.CENTER
+                if name in ('Heading 4', 'Heading 5'):
+                    h.font.italic = True
+        for name in ('Figure Caption', 'Table Caption', 'Listing Caption'):
+            c = st[name]
+            tnr(c, 12)
+            c.font.italic = False
+            c.paragraph_format.space_before = Pt(2)
+            c.paragraph_format.space_after = Pt(8)
+            c.paragraph_format.line_spacing = 1.15
+        if 'List Paragraph' in [x.name for x in st]:
+            tnr(st['List Paragraph'], 13)
+
+    def bullet_num_id(self):
+        """A Word bullet list (Symbol bullet, like the Proposal), created once."""
+        if getattr(self, '_bullet_num', None):
+            return self._bullet_num
+        numbering = self.doc.part.numbering_part.element
+        ids = [int(a.get(qn('w:abstractNumId'))) for a in numbering.findall(qn('w:abstractNum'))]
+        aid = max(ids + [0]) + 1
+        absn = OxmlElement('w:abstractNum')
+        absn.set(qn('w:abstractNumId'), str(aid))
+        mlt = OxmlElement('w:multiLevelType')
+        mlt.set(qn('w:val'), 'hybridMultilevel')
+        absn.append(mlt)
+        for lvl_i, (text, font, left) in enumerate((('-', 'Times New Roman', 720), ('+', 'Times New Roman', 1440))):
+            lvl = OxmlElement('w:lvl')
+            lvl.set(qn('w:ilvl'), str(lvl_i))
+            for tag, val in (('w:start', '1'), ('w:numFmt', 'bullet'), ('w:lvlText', text), ('w:lvlJc', 'left')):
+                e = OxmlElement(tag)
+                e.set(qn('w:val'), val)
+                lvl.append(e)
+            ppr = OxmlElement('w:pPr')
+            ind = OxmlElement('w:ind')
+            ind.set(qn('w:left'), str(left))
+            ind.set(qn('w:hanging'), '360')
+            ppr.append(ind)
+            lvl.append(ppr)
+            rpr = OxmlElement('w:rPr')
+            rf = OxmlElement('w:rFonts')
+            rf.set(qn('w:ascii'), font)
+            rf.set(qn('w:hAnsi'), font)
+            rf.set(qn('w:hint'), 'default')
+            rpr.append(rf)
+            lvl.append(rpr)
+            absn.append(lvl)
+        first_num = numbering.find(qn('w:num'))
+        if first_num is not None:
+            first_num.addprevious(absn)
+        else:
+            numbering.append(absn)
+        nids = [int(n.get(qn('w:numId'))) for n in numbering.findall(qn('w:num'))]
+        nid = max(nids + [0]) + 1
+        num = OxmlElement('w:num')
+        num.set(qn('w:numId'), str(nid))
+        a = OxmlElement('w:abstractNumId')
+        a.set(qn('w:val'), str(aid))
+        num.append(a)
+        numbering.append(num)
+        self._bullet_num = nid
+        return nid
 
     # text -------------------------------------------------------------------
     def cite(self, text):
@@ -469,9 +668,15 @@ class Writer:
             return m.group(0)
         return re.sub(r'(?<![\w`])\[(\d+)(, [^\]]+)?\](?!\()', sub, text)
 
-    def runs(self, p, text, italic=False, size=None):
+    def runs(self, p, text, italic=False, size=None, heading=False):
         text = map_labels(self.cite(text), self.path or '')
         text = text.replace('&amp;', '&').replace('&nbsp;', ' ')
+        if text.strip() == '—':
+            text = '-'
+        text = re.sub(r'\s*—\s*', ': ' if heading else ', ', text)
+        text = re.sub(r'^\*\*([^*]{1,40}?)\.\*\*\s+',
+                      lambda m: m.group(1) + (': ' if len(m.group(1).split()) <= 4 else '. '), text)
+        text = re.sub(r'\*\*([^*]+)\*\*', r'\1', text)
         for part in INLINE_RE.split(text):
             if not part:
                 continue
@@ -481,8 +686,6 @@ class Writer:
                 r.bold = True
             elif part.startswith('`') and part.endswith('`'):
                 r = p.add_run(part[1:-1])
-                r.font.name = 'Consolas'
-                r.font.size = Pt(9.5)
             elif re.match(r'^\[[^\]]+\]\([^)]+\)$', part):
                 r = p.add_run(re.match(r'^\[([^\]]+)\]', part).group(1))
             elif (part.startswith('*') and part.endswith('*')) or (part.startswith('_') and part.endswith('_') and len(part) > 2):
@@ -521,7 +724,7 @@ class Writer:
         h = self.doc.add_heading(level=level)
         if page_break:
             h.paragraph_format.page_break_before = True
-        self.runs(h, text)
+        self.runs(h, text, heading=True)
         for r in h.runs:
             r.font.color.rgb = RGBColor(0, 0, 0)
         self.last_was_figure = False
@@ -538,21 +741,53 @@ class Writer:
             p.paragraph_format.keep_with_next = True
         self.table_captioned = kind == 'Table'
 
-    def picture(self, path, width_cm=15.5):
+    def picture(self, path, width_cm=13):
         from PIL import Image
         with Image.open(path) as im:
             w, h = im.size
         width = min(width_cm, w / 96 * 2.54)
-        # very tall images are limited to about two thirds of a page
-        if h / w * width > 20:
-            width = 20 * w / h
+        # tall images are limited to about 7.5 cm, so two fit on a page with text
+        if h / w * width > 7.5:
+            width = 7.5 * w / h
         p = self.doc.add_paragraph()
         p.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.CENTER
         p.paragraph_format.keep_with_next = True
         p.add_run().add_picture(str(path), width=Cm(width))
+        self.last_picture_para = p
         self.last_was_figure = True
 
-    def table(self, rows, font=Pt(9)):
+    def picture_beside(self, path):
+        """A second picture of the same figure, placed beside the first one."""
+        from PIL import Image
+        p = getattr(self, 'last_picture_para', None)
+        if p is None:
+            return self.picture(path)
+        max_w, max_h = 7.9, 6.5
+
+        def fit(w_px, h_px):
+            width = min(max_w, w_px / 96 * 2.54)
+            if h_px / w_px * width > max_h:
+                width = max_h * w_px / h_px
+            return width
+        for shape in p._p.iter(qn('wp:inline')):
+            ext = shape.find(qn('wp:extent'))
+            cx, cy = int(ext.get('cx')), int(ext.get('cy'))
+            width = fit(cx, cy)
+            new_cx = int(Cm(width))
+            new_cy = int(cy * new_cx / cx)
+            ext.set('cx', str(new_cx))
+            ext.set('cy', str(new_cy))
+            for e in shape.iter(qn('a:ext')):
+                e.set('cx', str(new_cx))
+                e.set('cy', str(new_cy))
+        with Image.open(path) as im:
+            w_px, h_px = im.size
+        p.add_run('   ')
+        p.add_run().add_picture(str(path), width=Cm(fit(w_px, h_px)))
+        self.last_picture_para = None
+        self.last_was_figure = True
+
+    def table(self, rows, font=Pt(10.5), widths=None):
         cells = [[c.strip() for c in r.strip().strip('|').split('|')] for r in rows]
         cells = [r for r in cells if not all(re.match(r'^:?-{2,}:?$', c) for c in r if c)]
         if not cells:
@@ -560,6 +795,11 @@ class Writer:
         width = max(len(r) for r in cells)
         t = self.doc.add_table(rows=len(cells), cols=width)
         t.alignment = WD_TABLE_ALIGNMENT.CENTER
+        if widths and len(widths) == width:
+            t.autofit = False
+            for row in t.rows:
+                for j, c in enumerate(row.cells):
+                    c.width = Cm(widths[j])
         set_table_borders(t)
         for i, row in enumerate(cells):
             for j in range(width):
@@ -567,12 +807,17 @@ class Writer:
                 cell = t.cell(i, j)
                 p = cell.paragraphs[0]
                 p.paragraph_format.space_after = Pt(0)
+                p.paragraph_format.space_before = Pt(0)
+                p.paragraph_format.line_spacing = 1.0
+                p.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.LEFT
                 self.runs(p, txt.replace('<br>', ' ').replace('<br/>', ' '), size=font)
                 if i == 0:
                     for r in p.runs:
                         r.bold = True
-                    set_cell_shading(cell, 'E7EEEC')
-        self.doc.add_paragraph()
+                    pass  # no colour in tables
+        gap = self.doc.add_paragraph()
+        gap.paragraph_format.space_after = Pt(2)
+        gap.paragraph_format.line_spacing = 1.0
         self.last_was_figure = False
         self.table_captioned = False
 
@@ -591,11 +836,23 @@ class Writer:
     def listing(self, items):
         for indent, marker, text in items:
             p = self.doc.add_paragraph(style='List Paragraph')
-            p.paragraph_format.left_indent = Cm(0.9 + indent * 0.3)
-            p.paragraph_format.first_line_indent = Cm(-0.5)
             p.paragraph_format.space_after = Pt(2)
-            bullet = '•\t' if marker in ('-', '*') else f'{marker}\t'
-            p.add_run(bullet)
+            p.paragraph_format.space_before = Pt(0)
+            p.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+            if marker in ('-', '*'):
+                ppr = p._p.get_or_add_pPr()
+                numpr = OxmlElement('w:numPr')
+                ilvl = OxmlElement('w:ilvl')
+                ilvl.set(qn('w:val'), '1' if indent >= 2 else '0')
+                nid = OxmlElement('w:numId')
+                nid.set(qn('w:val'), str(self.bullet_num_id()))
+                numpr.append(ilvl)
+                numpr.append(nid)
+                ppr.insert(1 if ppr.find(qn('w:pStyle')) is not None else 0, numpr)
+            else:
+                p.paragraph_format.left_indent = Cm(1.27 + indent * 0.3)
+                p.paragraph_format.first_line_indent = Cm(-0.63)
+                p.add_run(f'{marker}\t')
             self.runs(p, text)
         self.last_was_figure = False
 
@@ -673,12 +930,21 @@ def requirement_rows(kind):
     for ln in text.splitlines():
         if kind == 'fr' and re.match(r'^\| FR-\d+ ', ln):
             c = [x.strip() for x in ln.strip().strip('|').split('|')]
-            rows.append(f'| {c[0]} | {c[1]} | {c[2]} | {c[3]} | {c[4] if len(c) > 4 else "—"} |')
+            st = c[5] if len(c) > 5 else ''
+            if 'not built' in st.lower():
+                status = 'Not built'
+            elif 'not yet run' in st.lower() or 'not run' in st.lower():
+                status = 'Built; not run by hand'
+            elif 'CSV' in st:
+                status = 'Built (CSV only)'
+            else:
+                status = 'Built' if st.lower().startswith(('built', 'ledger')) else (st or '—')
+            rows.append(f'| {c[0]} | {c[1]} | {c[2]} | {c[3]} | {c[4] if len(c) > 4 else "—"} | {status} |')
         if kind == 'nfr' and re.match(r'^\| NFR-\d+ ', ln):
             rows.append(ln)
     if kind == 'fr':
         rows.sort(key=lambda r: int(re.search(r'FR-(\d+)', r).group(1)))
-        head = ['| ID | Requirement | Priority | Use case | Test cases |', '|---|---|---|---|---|']
+        head = ['| ID | Requirement | Priority | Use case | Test cases | Status |', '|---|---|---|---|---|---|']
     else:
         head = ['| ID | Characteristic | Requirement | Measured by |', '|---|---|---|---|']
     return head + rows
@@ -693,6 +959,9 @@ def render(w, plan):
             w.heading(1, entry[2], page_break=True)
             continue
         if kind == 'h':
+            m = re.match(r'^Appendix ([A-Z])\.', entry[2])
+            if m:
+                w.chapter = m.group(1)   # tables and figures of Appendix C are C.1, C.2 …
             w.heading(entry[1], entry[2])
             continue
         if kind == 'p':
@@ -733,7 +1002,11 @@ def render(w, plan):
         skipping_level = None
         tables_left = opts.get('tables_only')
         first_heading_done = False
+        prev_kind = None
         for bkind, payload in bl:
+            this_prev, prev_kind = prev_kind, bkind
+            if bkind == 'image':
+                prev_kind = 'image'
             if bkind == 'heading':
                 lv, txt = payload
                 if skipping_level and lv <= skipping_level:
@@ -747,7 +1020,7 @@ def render(w, plan):
                 if bkind == 'table' and tables_left > 0:
                     if opts.get('caption'):
                         emit_caption(w, opts['caption'])
-                    w.table(payload, font=Pt(7.5))
+                    w.table(payload, font=Pt(8), widths=opts.get('widths'))
                     tables_left -= 1
                 continue
             if bkind == 'heading':
@@ -777,7 +1050,7 @@ def render(w, plan):
             elif bkind == 'table':
                 if not w.table_captioned:
                     log('table', path, 'table without a caption: ' + payload[0][:70])
-                w.table(payload)
+                w.table(payload, font=Pt(opts.get('table_font', 10.5)))
             elif bkind == 'code':
                 lang, body = payload
                 if lang == 'mermaid':
@@ -789,13 +1062,15 @@ def render(w, plan):
                 img = (REPORT / Path(path).parent / rel).resolve()
                 if not img.exists():
                     w.todo(f'missing image {rel}')
+                elif this_prev == 'image':
+                    w.picture_beside(img)
                 else:
                     w.picture(img)
             elif bkind == 'directive':
                 if payload == 'fr-table':
-                    w.table(requirement_rows('fr'), font=Pt(8))
+                    w.table(requirement_rows('fr'), font=Pt(9), widths=[1.3, 9.4, 1.4, 1.4, 1.6, 1.5])
                 elif payload == 'nfr-table':
-                    w.table(requirement_rows('nfr'), font=Pt(8))
+                    w.table(requirement_rows('nfr'), font=Pt(9), widths=[1.5, 2.8, 7.9, 4.4])
                 elif payload.startswith('diagram:'):
                     diagram_directive(w, payload)
 
@@ -897,6 +1172,77 @@ def fill_cover_and_declaration(doc, date):
             add_signatures_before(p)
 
 
+def fix_cover_box(doc):
+    """The template's 'Presented by' text box holds three lines; ours has nine.
+    Give it the same size, place and text format as on our Proposal cover
+    (14.7 cm × 6.4 cm, 13 pt, justified), so none is cut off."""
+    W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'
+    height_emu = 2300000
+    width_emu = 5300000
+    left_emu, top_emu = 900000, 430000
+    for box in doc.element.body.iter(qn('w:txbxContent')):
+        text = ''.join(t.text or '' for t in box.iter(qn('w:t')))
+        if 'Presented by:' not in text:
+            continue
+        for para in box.iter(qn('w:p')):
+            pPr = para.find(qn('w:pPr'))
+            if pPr is None:
+                pPr = OxmlElement('w:pPr')
+                para.insert(0, pPr)
+            for tag in ('w:jc', 'w:spacing'):
+                for old_el in pPr.findall(qn(tag)):
+                    pPr.remove(old_el)
+            sp = OxmlElement('w:spacing')
+            sp.set(qn('w:before'), '0')
+            sp.set(qn('w:after'), '0')
+            sp.set(qn('w:line'), '264')
+            sp.set(qn('w:lineRule'), 'auto')
+            jc = OxmlElement('w:jc')
+            jc.set(qn('w:val'), 'both')
+            pPr.append(sp)
+            pPr.append(jc)
+            mark = pPr.find(qn('w:rPr'))
+            if mark is not None:
+                for tag in ('w:sz', 'w:szCs'):
+                    for el in mark.findall(qn(tag)):
+                        el.set(qn('w:val'), '26')
+            for r in para.iter(qn('w:r')):
+                rPr = r.find(qn('w:rPr'))
+                if rPr is None:
+                    rPr = OxmlElement('w:rPr')
+                    r.insert(0, rPr)
+                for tag in ('w:sz', 'w:szCs'):
+                    for old_el in rPr.findall(qn(tag)):
+                        rPr.remove(old_el)
+                    el = OxmlElement(tag)
+                    el.set(qn('w:val'), '26')
+                    rPr.append(el)
+        # grow the shape that holds this text box (DrawingML and the VML fallback)
+        anc = box.getparent()
+        while anc is not None and anc.tag.split('}')[-1] not in ('anchor', 'shape', 'inline'):
+            anc = anc.getparent()
+        if anc is None:
+            continue
+        if anc.tag.split('}')[-1] in ('anchor', 'inline'):
+            for el in anc.iter():
+                name = el.tag.split('}')[-1]
+                if name in ('extent', 'ext') and el.get('cy'):
+                    el.set('cx', str(width_emu))
+                    el.set('cy', str(height_emu))
+            for tag, value in (('positionH', left_emu), ('positionV', top_emu)):
+                pos = anc.find('{http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing}' + tag)
+                if pos is not None:
+                    off = pos.find('{http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing}posOffset')
+                    if off is not None:
+                        off.text = str(value)
+        else:
+            style = anc.get('style', '')
+            for key, emu in (('height', height_emu), ('width', width_emu),
+                             ('margin-left', left_emu), ('margin-top', top_emu)):
+                style = re.sub(rf'(?<![\w-]){key}:[\d.]+pt', f'{key}:{emu / 12700:.2f}pt', style)
+            anc.set('style', style)
+
+
 def add_field(paragraph, instr, placeholder):
     def fld(kind):
         r = OxmlElement('w:r')
@@ -955,6 +1301,7 @@ def build(template, date, collect):
     doc = Document(template)
     prepare_template(doc)
     fill_cover_and_declaration(doc, date)
+    fix_cover_box(doc)
     NUM.counters = {}
     LOG.clear()
     w = Writer(doc)

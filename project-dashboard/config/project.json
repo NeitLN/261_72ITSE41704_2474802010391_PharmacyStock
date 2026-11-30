@@ -7,7 +7,7 @@
     "type": "Course project — Application Programming Project (72ITSE41704), Van Lang University",
     "repository": "NeitLN/261_72ITSE41704_2474802010391_PharmacyStock",
     "startDate": "2026-09-14",
-    "finalDeadline": "2026-11-22",
+    "finalDeadline": "2026-11-30",
     "timezone": "Asia/Ho_Chi_Minh",
     "technologies": ["React 19", "TypeScript", "Vite", "Ant Design", "NestJS", "TypeORM", "PostgreSQL 18", "Vitest"],
     "links": [
@@ -37,9 +37,9 @@
     { "number": 5, "start": "2026-10-12", "end": "2026-10-18", "milestone": 5, "documents": [{ "label": "Week 5 report", "path": "docs/progress/week-05.md" }, { "label": "Week 5 plan (vi)", "path": "docs/plan/tuan-05.md" }] },
     { "number": 6, "start": "2026-10-19", "end": "2026-10-25", "milestone": 6, "documents": [{ "label": "Week 6 report", "path": "docs/progress/week-06.md" }, { "label": "Week 6 plan (vi)", "path": "docs/plan/tuan-06.md" }] },
     { "number": 7, "start": "2026-10-26", "end": "2026-11-01", "milestone": 7, "documents": [{ "label": "Week 7 report", "path": "docs/progress/week-07.md" }, { "label": "Week 7 plan (vi)", "path": "docs/plan/tuan-07.md" }] },
-    { "number": 8, "start": "2026-11-02", "end": "2026-11-08", "milestone": 8, "documents": [{ "label": "Week 8 plan (vi)", "path": "docs/plan/tuan-08.md" }] },
-    { "number": 9, "start": "2026-11-09", "end": "2026-11-15", "milestone": 9, "documents": [{ "label": "Week 9 plan (vi)", "path": "docs/plan/tuan-09.md" }] },
-    { "number": 10, "start": "2026-11-16", "end": "2026-11-22", "milestone": 10, "documents": [{ "label": "Week 10 plan (vi)", "path": "docs/plan/tuan-10.md" }] }
+    { "number": 8, "start": "2026-11-02", "end": "2026-11-08", "milestone": 8, "documents": [{ "label": "Week 8 report", "path": "docs/progress/week-08.md" }, { "label": "Week 8 plan (vi)", "path": "docs/plan/tuan-08.md" }] },
+    { "number": 9, "start": "2026-11-09", "end": "2026-11-15", "milestone": 9, "documents": [{ "label": "Week 9 report", "path": "docs/progress/week-09.md" }, { "label": "Week 9 plan (vi)", "path": "docs/plan/tuan-09.md" }] },
+    { "number": 10, "start": "2026-11-16", "end": "2026-11-22", "milestone": 10, "documents": [{ "label": "Week 10 report", "path": "docs/progress/week-10.md" }, { "label": "Week 10 plan (vi)", "path": "docs/plan/tuan-10.md" }] }
   ],
   "github": {
     "projectV2": {

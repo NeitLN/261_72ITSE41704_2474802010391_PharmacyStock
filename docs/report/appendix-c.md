@@ -36,7 +36,9 @@ The run count is every row of the run log at that commit (128 runs; run 129, TC-
 We first counted on 23/11 (`main` at `368ae91`). After that came the final
 regression (runs 108–128) and the fixes of `v1.0.1` and `v1.0.2`, so on the
 submission day we counted again with the same commands and the same formula.
-The tables below are this final count, on `main` at `40aa237` (30/11/2026).
+The tables below are this final count, on `main` at `40aa237` (30/11/2026). The count was made before
+this pull request for the final report (#326) was opened, so that pull request
+and the reviews on it are not part of it.
 
 *Table C.1 — Work per member, `main` at `40aa237`, 30/11/2026.*
 
